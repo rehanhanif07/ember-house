@@ -1,2005 +1,1839 @@
 {
-  "option_groups": [
-    {
-      "key": "size_burger",
-      "name": "Burger size",
-      "title": "Choose your size",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
+    "option_groups": [
         {
-          "key": "single",
-          "name": "Single patty",
-          "note": "1 × 4 oz smashed patty",
-          "price": 0,
-          "default": true
+            "key": "size_burger",
+            "name": "Burger size",
+            "title": "Choose your size",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "single",
+                    "name": "Single patty",
+                    "note": "1 × 4 oz smashed patty",
+                    "price": 0,
+                    "default": true
+                },
+                {
+                    "key": "double",
+                    "name": "Double patty",
+                    "note": "Most popular",
+                    "price": 4,
+                    "default": false
+                },
+                {
+                    "key": "triple",
+                    "name": "Triple patty",
+                    "note": null,
+                    "price": 7,
+                    "default": false
+                }
+            ]
         },
         {
-          "key": "double",
-          "name": "Double patty",
-          "note": "Most popular",
-          "price": 4,
-          "default": false
+            "key": "side_main",
+            "name": "Side (mains)",
+            "title": "Choose a side",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "fries",
+                    "name": "Classic fries",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "salad",
+                    "name": "Side salad",
+                    "note": "Greens, tomato, cucumber",
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "loaded",
+                    "name": "Loaded cheesy fries",
+                    "note": null,
+                    "price": 2.5,
+                    "default": false
+                },
+                {
+                    "key": "rings",
+                    "name": "Onion rings",
+                    "note": null,
+                    "price": 2,
+                    "default": false
+                },
+                {
+                    "key": "noside",
+                    "name": "No side",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
         },
         {
-          "key": "triple",
-          "name": "Triple patty",
-          "note": null,
-          "price": 7,
-          "default": false
+            "key": "side_grill",
+            "name": "Side (grill)",
+            "title": "Choose a side",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "fries",
+                    "name": "Classic fries",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "salad",
+                    "name": "Side salad",
+                    "note": "Greens, tomato, cucumber",
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "rice",
+                    "name": "Saffron rice",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "naan",
+                    "name": "Garlic naan",
+                    "note": null,
+                    "price": 1.5,
+                    "default": false
+                },
+                {
+                    "key": "noside",
+                    "name": "No side",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "portion_grill",
+            "name": "Grill portion",
+            "title": "Choose a portion",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "regular",
+                    "name": "Regular",
+                    "note": null,
+                    "price": 0,
+                    "default": true
+                },
+                {
+                    "key": "large",
+                    "name": "Large",
+                    "note": "About 50% more",
+                    "price": 6,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "portion_starter",
+            "name": "Starter portion",
+            "title": "Choose a portion",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "regular",
+                    "name": "Regular",
+                    "note": null,
+                    "price": 0,
+                    "default": true
+                },
+                {
+                    "key": "sharing",
+                    "name": "Sharing size",
+                    "note": "Serves 2–3",
+                    "price": 5,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "size_side",
+            "name": "Side size",
+            "title": "Choose a size",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "regular",
+                    "name": "Regular",
+                    "note": null,
+                    "price": 0,
+                    "default": true
+                },
+                {
+                    "key": "large",
+                    "name": "Large",
+                    "note": null,
+                    "price": 2,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "size_drink",
+            "name": "Drink size",
+            "title": "Choose a size",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "regular",
+                    "name": "Regular",
+                    "note": "12 oz",
+                    "price": 0,
+                    "default": true
+                },
+                {
+                    "key": "large",
+                    "name": "Large",
+                    "note": "20 oz",
+                    "price": 1.5,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "ice",
+            "name": "Ice",
+            "title": "Ice",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": false,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "normal",
+                    "name": "Normal ice",
+                    "note": null,
+                    "price": 0,
+                    "default": true
+                },
+                {
+                    "key": "light",
+                    "name": "Light ice",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "noice",
+                    "name": "No ice",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "addons_burger",
+            "name": "Burger add-ons",
+            "title": "Add extras",
+            "hint": "Optional · up to 5",
+            "selection": "multiple",
+            "required": false,
+            "max": 5,
+            "free": false,
+            "choices": [
+                {
+                    "key": "cheese",
+                    "name": "Extra cheddar",
+                    "note": null,
+                    "price": 1.5,
+                    "default": false
+                },
+                {
+                    "key": "bacon",
+                    "name": "Beef bacon",
+                    "note": null,
+                    "price": 2.5,
+                    "default": false
+                },
+                {
+                    "key": "egg",
+                    "name": "Fried egg",
+                    "note": null,
+                    "price": 1.5,
+                    "default": false
+                },
+                {
+                    "key": "avo",
+                    "name": "Avocado",
+                    "note": null,
+                    "price": 2,
+                    "default": false
+                },
+                {
+                    "key": "jal",
+                    "name": "Jalapeños",
+                    "note": null,
+                    "price": 0.99,
+                    "default": false
+                },
+                {
+                    "key": "caramel",
+                    "name": "Caramelized onions",
+                    "note": null,
+                    "price": 1,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "addons_main",
+            "name": "Mains add-ons",
+            "title": "Add extras",
+            "hint": "Optional · up to 3",
+            "selection": "multiple",
+            "required": false,
+            "max": 3,
+            "free": false,
+            "choices": [
+                {
+                    "key": "cheese",
+                    "name": "Extra cheese",
+                    "note": null,
+                    "price": 1.5,
+                    "default": false
+                },
+                {
+                    "key": "jal",
+                    "name": "Jalapeños",
+                    "note": null,
+                    "price": 0.99,
+                    "default": false
+                },
+                {
+                    "key": "avo",
+                    "name": "Avocado",
+                    "note": null,
+                    "price": 2,
+                    "default": false
+                },
+                {
+                    "key": "egg",
+                    "name": "Fried egg",
+                    "note": null,
+                    "price": 1.5,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "sauces",
+            "name": "Sauces",
+            "title": "Add sauces",
+            "hint": "Optional · up to 3",
+            "selection": "multiple",
+            "required": false,
+            "max": 3,
+            "free": false,
+            "choices": [
+                {
+                    "key": "bbq",
+                    "name": "Smoky BBQ",
+                    "note": null,
+                    "price": 0.5,
+                    "default": false
+                },
+                {
+                    "key": "mint",
+                    "name": "Mint chutney",
+                    "note": null,
+                    "price": 0.5,
+                    "default": false
+                },
+                {
+                    "key": "garlic",
+                    "name": "Garlic mayo",
+                    "note": null,
+                    "price": 0.5,
+                    "default": false
+                },
+                {
+                    "key": "chili",
+                    "name": "Ember chili",
+                    "note": null,
+                    "price": 0.5,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "addons_starter",
+            "name": "Starter add-ons",
+            "title": "Add extras",
+            "hint": "Optional · up to 3",
+            "selection": "multiple",
+            "required": false,
+            "max": 3,
+            "free": false,
+            "choices": [
+                {
+                    "key": "dip",
+                    "name": "Extra dip",
+                    "note": null,
+                    "price": 0.99,
+                    "default": false
+                },
+                {
+                    "key": "cheese",
+                    "name": "Extra cheese",
+                    "note": null,
+                    "price": 1.5,
+                    "default": false
+                },
+                {
+                    "key": "bread",
+                    "name": "Extra bread",
+                    "note": null,
+                    "price": 1.5,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "addons_dessert",
+            "name": "Dessert add-ons",
+            "title": "Add extras",
+            "hint": "Optional · up to 3",
+            "selection": "multiple",
+            "required": false,
+            "max": 3,
+            "free": false,
+            "choices": [
+                {
+                    "key": "icecream",
+                    "name": "Scoop of vanilla ice cream",
+                    "note": null,
+                    "price": 2.5,
+                    "default": false
+                },
+                {
+                    "key": "cream",
+                    "name": "Whipped cream",
+                    "note": null,
+                    "price": 1,
+                    "default": false
+                },
+                {
+                    "key": "sauce",
+                    "name": "Extra chocolate sauce",
+                    "note": null,
+                    "price": 0.99,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "remove_burger",
+            "name": "Remove (burger)",
+            "title": "Remove ingredients",
+            "hint": "Optional · free",
+            "selection": "multiple",
+            "required": false,
+            "max": null,
+            "free": true,
+            "choices": [
+                {
+                    "key": "lettuce",
+                    "name": "No lettuce",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "tomato",
+                    "name": "No tomato",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "onion",
+                    "name": "No onion",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "pickles",
+                    "name": "No pickles",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "cheese",
+                    "name": "No cheese",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "sauce",
+                    "name": "No ember sauce",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "remove_grill",
+            "name": "Remove (grill)",
+            "title": "Remove ingredients",
+            "hint": "Optional · free",
+            "selection": "multiple",
+            "required": false,
+            "max": null,
+            "free": true,
+            "choices": [
+                {
+                    "key": "onion",
+                    "name": "No onion",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "chili",
+                    "name": "No green chili",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "glaze",
+                    "name": "No glaze",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "garnish",
+                    "name": "No garnish",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "remove_main",
+            "name": "Remove (mains)",
+            "title": "Remove ingredients",
+            "hint": "Optional · free",
+            "selection": "multiple",
+            "required": false,
+            "max": null,
+            "free": true,
+            "choices": [
+                {
+                    "key": "onion",
+                    "name": "No onion",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "tomato",
+                    "name": "No tomato",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "sauce",
+                    "name": "No sauce",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "cheese",
+                    "name": "No cheese",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "remove_starter",
+            "name": "Remove (starters)",
+            "title": "Remove ingredients",
+            "hint": "Optional · free",
+            "selection": "multiple",
+            "required": false,
+            "max": null,
+            "free": true,
+            "choices": [
+                {
+                    "key": "onion",
+                    "name": "No onion",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "chili",
+                    "name": "No chili",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "butter",
+                    "name": "No butter",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "spice",
+            "name": "Spice level",
+            "title": "Spice level",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": false,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "mild",
+                    "name": "Mild",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "medium",
+                    "name": "Medium",
+                    "note": null,
+                    "price": 0,
+                    "default": true
+                },
+                {
+                    "key": "hot",
+                    "name": "Hot",
+                    "note": "Extra chili",
+                    "price": 0,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "drink",
+            "name": "Add a drink",
+            "title": "Add a drink",
+            "hint": "Optional",
+            "selection": "single",
+            "required": false,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "none",
+                    "name": "No drink",
+                    "note": null,
+                    "price": 0,
+                    "default": true
+                },
+                {
+                    "key": "cola",
+                    "name": "Cola",
+                    "note": null,
+                    "price": 2.49,
+                    "default": false
+                },
+                {
+                    "key": "lemon",
+                    "name": "Mint lemonade",
+                    "note": null,
+                    "price": 3.99,
+                    "default": false
+                },
+                {
+                    "key": "lassi",
+                    "name": "Mango lassi",
+                    "note": null,
+                    "price": 4.99,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "combo_drink",
+            "name": "Combo drink",
+            "title": "Choose your drink",
+            "hint": "Choose 1 · included",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "cola",
+                    "name": "Cola",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "diet",
+                    "name": "Diet cola",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "lemonlime",
+                    "name": "Lemon-lime soda",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "lemon",
+                    "name": "Mint lemonade",
+                    "note": null,
+                    "price": 1.5,
+                    "default": false
+                },
+                {
+                    "key": "lassi",
+                    "name": "Mango lassi",
+                    "note": null,
+                    "price": 2.5,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "combo_side",
+            "name": "Combo side",
+            "title": "Choose your side",
+            "hint": "Choose 1 · included",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "loaded",
+                    "name": "Loaded cheesy fries",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "fries",
+                    "name": "Classic fries",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "salad",
+                    "name": "Side salad",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "rings",
+                    "name": "Onion rings",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "family_sides",
+            "name": "Family feast sides",
+            "title": "Choose 2 sides",
+            "hint": "Required · choose up to 2",
+            "selection": "multiple",
+            "required": true,
+            "max": 2,
+            "free": false,
+            "choices": [
+                {
+                    "key": "loaded",
+                    "name": "Loaded cheesy fries",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "mac",
+                    "name": "Smoked mac and cheese",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "naan",
+                    "name": "Garlic butter naan",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "slaw",
+                    "name": "House coleslaw",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "salad",
+                    "name": "Side salad",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "family_drinks",
+            "name": "Family feast drinks",
+            "title": "Choose your drinks",
+            "hint": "Choose 1 · four of the same",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "cola",
+                    "name": "4× Cola",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "mixed",
+                    "name": "4× mixed soft drinks",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "lemon",
+                    "name": "4× Mint lemonade",
+                    "note": null,
+                    "price": 4,
+                    "default": false
+                },
+                {
+                    "key": "lassi",
+                    "name": "4× Mango lassi",
+                    "note": null,
+                    "price": 8,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "size_pizza",
+            "name": "Pizza size",
+            "title": "Choose your size",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "p10",
+                    "name": "10\" personal",
+                    "note": "Serves 1",
+                    "price": 0,
+                    "default": true
+                },
+                {
+                    "key": "p12",
+                    "name": "12\" medium",
+                    "note": "Serves 1–2 · most popular",
+                    "price": 4,
+                    "default": false
+                },
+                {
+                    "key": "p16",
+                    "name": "16\" large",
+                    "note": "Serves 3–4",
+                    "price": 9,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "crust_pizza",
+            "name": "Pizza crust",
+            "title": "Choose your crust",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "classic",
+                    "name": "Classic hand-stretched",
+                    "note": null,
+                    "price": 0,
+                    "default": true
+                },
+                {
+                    "key": "thin",
+                    "name": "Thin and crispy",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "stuffed",
+                    "name": "Cheese-stuffed crust",
+                    "note": null,
+                    "price": 2.5,
+                    "default": false
+                },
+                {
+                    "key": "gf",
+                    "name": "Gluten-free base",
+                    "note": "Made in a kitchen that uses flour",
+                    "price": 3,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "toppings_pizza",
+            "name": "Pizza toppings",
+            "title": "Add toppings",
+            "hint": "Optional · up to 6",
+            "selection": "multiple",
+            "required": false,
+            "max": 6,
+            "free": false,
+            "choices": [
+                {
+                    "key": "mozz",
+                    "name": "Extra mozzarella",
+                    "note": null,
+                    "price": 1.5,
+                    "default": false
+                },
+                {
+                    "key": "pep",
+                    "name": "Beef pepperoni",
+                    "note": null,
+                    "price": 2,
+                    "default": false
+                },
+                {
+                    "key": "chicken",
+                    "name": "Smoked chicken",
+                    "note": null,
+                    "price": 2.5,
+                    "default": false
+                },
+                {
+                    "key": "mush",
+                    "name": "Mushrooms",
+                    "note": null,
+                    "price": 1,
+                    "default": false
+                },
+                {
+                    "key": "olive",
+                    "name": "Black olives",
+                    "note": null,
+                    "price": 1,
+                    "default": false
+                },
+                {
+                    "key": "jal",
+                    "name": "Jalapeños",
+                    "note": null,
+                    "price": 0.99,
+                    "default": false
+                },
+                {
+                    "key": "onion",
+                    "name": "Red onion",
+                    "note": null,
+                    "price": 0.75,
+                    "default": false
+                },
+                {
+                    "key": "corn",
+                    "name": "Sweetcorn",
+                    "note": null,
+                    "price": 0.75,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "remove_pizza",
+            "name": "Remove (pizza)",
+            "title": "Remove ingredients",
+            "hint": "Optional · free",
+            "selection": "multiple",
+            "required": false,
+            "max": null,
+            "free": true,
+            "choices": [
+                {
+                    "key": "basil",
+                    "name": "No basil",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "onion",
+                    "name": "No onion",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "chili",
+                    "name": "No green chilli",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "honey",
+                    "name": "No hot honey",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "lightcheese",
+                    "name": "Light cheese",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "lightsauce",
+                    "name": "Light sauce",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "dips_pizza",
+            "name": "Pizza dips",
+            "title": "Add dips",
+            "hint": "Optional · up to 3",
+            "selection": "multiple",
+            "required": false,
+            "max": 3,
+            "free": false,
+            "choices": [
+                {
+                    "key": "garlic",
+                    "name": "Garlic and herb dip",
+                    "note": null,
+                    "price": 0.99,
+                    "default": false
+                },
+                {
+                    "key": "bbq",
+                    "name": "Smoky BBQ dip",
+                    "note": null,
+                    "price": 0.99,
+                    "default": false
+                },
+                {
+                    "key": "honey",
+                    "name": "Chili honey dip",
+                    "note": null,
+                    "price": 0.99,
+                    "default": false
+                }
+            ]
+        },
+        {
+            "key": "platter_bread",
+            "name": "Platter bread",
+            "title": "Choose your bread",
+            "hint": "Choose 1",
+            "selection": "single",
+            "required": true,
+            "max": 1,
+            "free": false,
+            "choices": [
+                {
+                    "key": "naan",
+                    "name": "Garlic butter naan × 2",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "plain",
+                    "name": "Plain naan × 2",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                },
+                {
+                    "key": "rice",
+                    "name": "Saffron rice instead",
+                    "note": null,
+                    "price": 0,
+                    "default": false
+                }
+            ]
         }
-      ]
-    },
-    {
-      "key": "side_main",
-      "name": "Side (mains)",
-      "title": "Choose a side",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
+    ],
+    "categories": [
         {
-          "key": "fries",
-          "name": "Classic fries",
-          "note": null,
-          "price": 0,
-          "default": false
+            "key": "deals",
+            "name": "Deals & combos",
+            "description": "Bundles that save you money. Prices already include the discount.",
+            "dishes": [
+                {
+                    "key": "d_family",
+                    "name": "Family feast",
+                    "description": "BBQ ribs, oak-smoked brisket, chicken tikka, 2 sides and 4 drinks. Feeds 4. Save $27.92 vs ordering separately.",
+                    "price": 59.99,
+                    "compare_at_price": 87.91,
+                    "image": "d_family.jpg",
+                    "prep_minutes": 30,
+                    "tags": ["deal"],
+                    "allergens": ["gluten", "milk", "soy"],
+                    "allergen_note": "Contains gluten, dairy and soy. See the allergen guide for each item.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["family_sides", "family_drinks", "spice"],
+                    "status": "available"
+                },
+                {
+                    "key": "d_combo",
+                    "name": "Burger combo",
+                    "description": "Ember smash burger, a side and a drink. Save $5.48.",
+                    "price": 17.99,
+                    "compare_at_price": 23.47,
+                    "image": "d_combo.jpg",
+                    "prep_minutes": 15,
+                    "tags": ["deal"],
+                    "allergens": [
+                        "gluten",
+                        "milk",
+                        "eggs",
+                        "sesame",
+                        "mustard"
+                    ],
+                    "allergen_note": "Contains gluten, dairy, egg, sesame and mustard. See the allergen guide for each item.",
+                    "available_from": "12:00",
+                    "available_until": "16:00",
+                    "available_days": [1, 2, 3, 4, 5],
+                    "availability_label": "Weekdays 12–4 pm",
+                    "option_groups": [
+                        "combo_side",
+                        "combo_drink",
+                        "remove_burger"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "d_platter",
+                    "name": "Grill platter for two",
+                    "description": "Chicken tikka, lamb chops, two naans and two mango lassis. Save $21.95.",
+                    "price": 39.99,
+                    "compare_at_price": 61.94,
+                    "image": "d_platter.jpg",
+                    "prep_minutes": 25,
+                    "tags": ["deal"],
+                    "allergens": ["gluten", "milk"],
+                    "allergen_note": "Contains dairy and gluten. See the allergen guide for each item.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["platter_bread", "spice"],
+                    "status": "available"
+                }
+            ]
         },
         {
-          "key": "salad",
-          "name": "Side salad",
-          "note": "Greens, tomato, cucumber",
-          "price": 0,
-          "default": false
+            "key": "starters",
+            "name": "Starters",
+            "description": "Small plates to share while the grill gets going.",
+            "dishes": [
+                {
+                    "key": "pav",
+                    "name": "Butter pav bhaji",
+                    "description": "Spiced vegetable mash finished with butter, with toasted soft buns.",
+                    "price": 9.99,
+                    "compare_at_price": null,
+                    "image": "pav.jpg",
+                    "prep_minutes": 10,
+                    "tags": ["veg"],
+                    "allergens": ["milk"],
+                    "allergen_note": "Contains dairy. May contain gluten and nuts.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "portion_starter",
+                        "addons_starter",
+                        "remove_starter",
+                        "spice"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "bowl",
+                    "name": "Grilled power bowl",
+                    "description": "Charred tofu, sweet corn, edamame, egg, red cabbage and crisp greens.",
+                    "price": 12.99,
+                    "compare_at_price": null,
+                    "image": "bowl.jpg",
+                    "prep_minutes": 10,
+                    "tags": ["veg"],
+                    "allergens": ["milk"],
+                    "allergen_note": "Contains dairy. May contain gluten and nuts.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "portion_starter",
+                        "addons_starter",
+                        "remove_starter",
+                        "spice"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "corn",
+                    "name": "Loaded charred corn",
+                    "description": "Grilled corn ribs with chili butter, parmesan and lime.",
+                    "price": 7.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 8,
+                    "tags": ["veg", "spicy"],
+                    "allergens": ["milk"],
+                    "allergen_note": "Contains dairy. May contain gluten and nuts.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "portion_starter",
+                        "addons_starter",
+                        "remove_starter",
+                        "spice"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "wings",
+                    "name": "Smoky chili wings",
+                    "description": "Six wings smoked then flash-grilled, tossed in ember chili glaze.",
+                    "price": 11.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 12,
+                    "tags": ["spicy"],
+                    "allergens": ["milk"],
+                    "allergen_note": "Contains dairy. May contain gluten and nuts.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "portion_starter",
+                        "addons_starter",
+                        "remove_starter",
+                        "spice"
+                    ],
+                    "status": "available"
+                }
+            ]
         },
         {
-          "key": "loaded",
-          "name": "Loaded cheesy fries",
-          "note": null,
-          "price": 2.5,
-          "default": false
+            "key": "grill",
+            "name": "From the grill",
+            "description": "Cooked over oak and charcoal, the way it should be.",
+            "dishes": [
+                {
+                    "key": "brisket",
+                    "name": "Oak-smoked brisket",
+                    "description": "Twelve-hour smoked brisket, sliced thick, with pickles and BBQ glaze.",
+                    "price": 24.99,
+                    "compare_at_price": null,
+                    "image": "brisket.jpg",
+                    "prep_minutes": 20,
+                    "tags": ["pick"],
+                    "allergens": ["milk", "mustard"],
+                    "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "portion_grill",
+                        "side_grill",
+                        "sauces",
+                        "remove_grill",
+                        "spice",
+                        "drink"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "ribs",
+                    "name": "Signature BBQ ribs",
+                    "description": "Full rack of beef ribs, oak smoked and glazed, with cheesy fries.",
+                    "price": 27.99,
+                    "compare_at_price": null,
+                    "image": "ribs.jpg",
+                    "prep_minutes": 25,
+                    "tags": ["pick"],
+                    "allergens": ["milk", "mustard"],
+                    "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "portion_grill",
+                        "side_grill",
+                        "sauces",
+                        "remove_grill",
+                        "spice",
+                        "drink"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "tikka",
+                    "name": "Charcoal chicken tikka",
+                    "description": "Yogurt and spice marinated chicken on skewers, with mint chutney.",
+                    "price": 16.99,
+                    "compare_at_price": null,
+                    "image": "tikka.jpg",
+                    "prep_minutes": 18,
+                    "tags": ["spicy"],
+                    "allergens": ["milk", "mustard"],
+                    "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "portion_grill",
+                        "side_grill",
+                        "sauces",
+                        "remove_grill",
+                        "spice",
+                        "drink"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "lamb",
+                    "name": "Rosemary lamb chops",
+                    "description": "Four lamb chops with garlic, rosemary and chimichurri.",
+                    "price": 26.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 22,
+                    "tags": [],
+                    "allergens": ["milk", "mustard"],
+                    "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "portion_grill",
+                        "side_grill",
+                        "sauces",
+                        "remove_grill",
+                        "spice",
+                        "drink"
+                    ],
+                    "status": "sold_out"
+                },
+                {
+                    "key": "seekh",
+                    "name": "Seekh kebab platter",
+                    "description": "Minced beef kebabs with onion salad, naan and raita.",
+                    "price": 18.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 18,
+                    "tags": ["spicy"],
+                    "allergens": ["milk", "mustard"],
+                    "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "portion_grill",
+                        "side_grill",
+                        "sauces",
+                        "remove_grill",
+                        "spice",
+                        "drink"
+                    ],
+                    "status": "available"
+                }
+            ]
         },
         {
-          "key": "rings",
-          "name": "Onion rings",
-          "note": null,
-          "price": 2,
-          "default": false
+            "key": "mains",
+            "name": "Mains",
+            "description": "Hearty plates, burgers and flatbreads.",
+            "dishes": [
+                {
+                    "key": "burger",
+                    "name": "Ember smash burger",
+                    "description": "Smashed beef patty, aged cheddar, lettuce, tomato, onion, pickles and ember sauce.",
+                    "price": 14.99,
+                    "compare_at_price": null,
+                    "image": "burger.jpg",
+                    "prep_minutes": 15,
+                    "tags": ["best"],
+                    "allergens": [
+                        "gluten",
+                        "milk",
+                        "eggs",
+                        "sesame",
+                        "mustard"
+                    ],
+                    "allergen_note": "Contains gluten, dairy, egg, sesame and mustard. Halal.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "size_burger",
+                        "side_main",
+                        "addons_burger",
+                        "remove_burger",
+                        "spice",
+                        "drink"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "steak",
+                    "name": "Fire-grilled steak platter",
+                    "description": "Sliced sirloin with chili, red onion and two house sides.",
+                    "price": 29.99,
+                    "compare_at_price": null,
+                    "image": "steak.jpg",
+                    "prep_minutes": 25,
+                    "tags": [],
+                    "allergens": ["milk", "mustard"],
+                    "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
+                    "available_from": "17:00",
+                    "available_until": "22:00",
+                    "available_days": null,
+                    "availability_label": "Dinner only · from 5 pm",
+                    "option_groups": [
+                        "portion_grill",
+                        "side_grill",
+                        "sauces",
+                        "remove_grill",
+                        "spice",
+                        "drink"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "flat",
+                    "name": "BBQ chicken flatbread",
+                    "description": "Pulled chicken, pineapple, red onion, mozzarella and coriander.",
+                    "price": 15.99,
+                    "compare_at_price": null,
+                    "image": "flat.jpg",
+                    "prep_minutes": 15,
+                    "tags": [],
+                    "allergens": ["gluten", "milk"],
+                    "allergen_note": "Contains gluten and dairy. Halal.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "side_main",
+                        "addons_main",
+                        "remove_main",
+                        "drink"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "sando",
+                    "name": "Smoked chicken sandwich",
+                    "description": "Pulled smoked chicken, slaw and pickles on a toasted brioche bun.",
+                    "price": 13.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 12,
+                    "tags": [],
+                    "allergens": ["gluten", "milk"],
+                    "allergen_note": "Contains gluten and dairy. Halal.",
+                    "available_from": "12:00",
+                    "available_until": "16:00",
+                    "available_days": null,
+                    "availability_label": "Lunch only · 12–4 pm",
+                    "option_groups": [
+                        "side_main",
+                        "addons_main",
+                        "remove_main",
+                        "drink"
+                    ],
+                    "status": "available"
+                }
+            ]
         },
         {
-          "key": "noside",
-          "name": "No side",
-          "note": null,
-          "price": 0,
-          "default": false
+            "key": "pizza",
+            "name": "Wood-fired pizza",
+            "description": "Hand-stretched dough, proved for 48 hours and blistered in the wood oven.",
+            "dishes": [
+                {
+                    "key": "marg",
+                    "name": "Margherita",
+                    "description": "San Marzano tomato, fior di latte mozzarella, fresh basil and olive oil.",
+                    "price": 12.99,
+                    "compare_at_price": null,
+                    "image": "marg.jpg",
+                    "prep_minutes": 12,
+                    "tags": ["veg"],
+                    "allergens": ["gluten", "milk"],
+                    "allergen_note": "Contains gluten and dairy. Gluten-free base available. All meat is halal.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "size_pizza",
+                        "crust_pizza",
+                        "toppings_pizza",
+                        "remove_pizza",
+                        "dips_pizza",
+                        "drink"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "pep",
+                    "name": "Ember pepperoni",
+                    "description": "Beef pepperoni, mozzarella and tomato, finished with a drizzle of hot honey.",
+                    "price": 14.99,
+                    "compare_at_price": null,
+                    "image": "pep.jpg",
+                    "prep_minutes": 12,
+                    "tags": ["best"],
+                    "allergens": ["gluten", "milk"],
+                    "allergen_note": "Contains gluten and dairy. Gluten-free base available. All meat is halal.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "size_pizza",
+                        "crust_pizza",
+                        "toppings_pizza",
+                        "remove_pizza",
+                        "dips_pizza",
+                        "drink"
+                    ],
+                    "status": "available"
+                },
+                {
+                    "key": "supreme",
+                    "name": "Ember supreme",
+                    "description": "Beef pepperoni, smoked chicken, mushrooms, red onion, sweetcorn and green chilli.",
+                    "price": 16.99,
+                    "compare_at_price": null,
+                    "image": "supreme.jpg",
+                    "prep_minutes": 14,
+                    "tags": ["spicy"],
+                    "allergens": ["gluten", "milk"],
+                    "allergen_note": "Contains gluten and dairy. Gluten-free base available. All meat is halal.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": [
+                        "size_pizza",
+                        "crust_pizza",
+                        "toppings_pizza",
+                        "remove_pizza",
+                        "dips_pizza",
+                        "drink"
+                    ],
+                    "status": "available"
+                }
+            ]
+        },
+        {
+            "key": "sides",
+            "name": "Sides",
+            "description": "Every grill plate deserves a good sidekick.",
+            "dishes": [
+                {
+                    "key": "fries",
+                    "name": "Loaded cheesy fries",
+                    "description": "Crispy fries, cheese sauce, crispy onions.",
+                    "price": 5.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 8,
+                    "tags": ["veg"],
+                    "allergens": ["gluten", "milk"],
+                    "allergen_note": "Contains gluten and dairy.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["size_side"],
+                    "status": "available"
+                },
+                {
+                    "key": "mac",
+                    "name": "Smoked mac and cheese",
+                    "description": "Three-cheese mac baked with a smoky crumb.",
+                    "price": 6.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 8,
+                    "tags": ["veg"],
+                    "allergens": ["gluten", "milk"],
+                    "allergen_note": "Contains gluten and dairy.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["size_side"],
+                    "status": "available"
+                },
+                {
+                    "key": "naan",
+                    "name": "Garlic butter naan",
+                    "description": "Fresh from the tandoor, brushed with garlic butter.",
+                    "price": 3.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 5,
+                    "tags": ["veg"],
+                    "allergens": ["gluten", "milk"],
+                    "allergen_note": "Contains gluten and dairy.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["size_side"],
+                    "status": "available"
+                },
+                {
+                    "key": "slaw",
+                    "name": "House coleslaw",
+                    "description": "Crunchy cabbage and carrot in a tangy dressing.",
+                    "price": 3.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 2,
+                    "tags": ["veg"],
+                    "allergens": ["gluten", "milk"],
+                    "allergen_note": "Contains gluten and dairy.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["size_side"],
+                    "status": "available"
+                }
+            ]
+        },
+        {
+            "key": "desserts",
+            "name": "Desserts",
+            "description": "Save room. Trust us.",
+            "dishes": [
+                {
+                    "key": "cake",
+                    "name": "Triple chocolate cake",
+                    "description": "Layered chocolate cake with ganache drip and cocoa cream.",
+                    "price": 8.99,
+                    "compare_at_price": null,
+                    "image": "cake.jpg",
+                    "prep_minutes": 5,
+                    "tags": ["veg"],
+                    "allergens": ["gluten", "milk", "eggs", "tree_nuts"],
+                    "allergen_note": "Contains gluten, dairy, egg and nuts.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["addons_dessert"],
+                    "status": "available"
+                },
+                {
+                    "key": "kulfi",
+                    "name": "Pistachio kulfi",
+                    "description": "Traditional frozen dessert with pistachio and cardamom.",
+                    "price": 6.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 2,
+                    "tags": ["veg"],
+                    "allergens": ["gluten", "milk", "eggs", "tree_nuts"],
+                    "allergen_note": "Contains gluten, dairy, egg and nuts.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["addons_dessert"],
+                    "status": "hidden"
+                }
+            ]
+        },
+        {
+            "key": "drinks",
+            "name": "Drinks",
+            "description": "Cold drinks to cool the heat.",
+            "dishes": [
+                {
+                    "key": "lassi",
+                    "name": "Mango lassi",
+                    "description": "Thick, chilled yogurt drink with ripe mango.",
+                    "price": 4.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 2,
+                    "tags": ["veg"],
+                    "allergens": ["milk"],
+                    "allergen_note": "Contains dairy in lassi only.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["size_drink", "ice"],
+                    "status": "available"
+                },
+                {
+                    "key": "lemon",
+                    "name": "Mint lemonade",
+                    "description": "Fresh lemon, mint and a little sparkle.",
+                    "price": 3.99,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 2,
+                    "tags": ["veg"],
+                    "allergens": ["milk"],
+                    "allergen_note": "Contains dairy in lassi only.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["size_drink", "ice"],
+                    "status": "available"
+                },
+                {
+                    "key": "tea",
+                    "name": "Peach iced tea",
+                    "description": "Brewed in-house, lightly sweet.",
+                    "price": 3.49,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 2,
+                    "tags": ["veg"],
+                    "allergens": ["milk"],
+                    "allergen_note": "Contains dairy in lassi only.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["size_drink", "ice"],
+                    "status": "available"
+                },
+                {
+                    "key": "soda",
+                    "name": "Soft drinks",
+                    "description": "Cola, diet cola or lemon-lime.",
+                    "price": 2.49,
+                    "compare_at_price": null,
+                    "image": null,
+                    "prep_minutes": 1,
+                    "tags": ["veg"],
+                    "allergens": ["milk"],
+                    "allergen_note": "Contains dairy in lassi only.",
+                    "available_from": null,
+                    "available_until": null,
+                    "available_days": null,
+                    "availability_label": null,
+                    "option_groups": ["size_drink", "ice"],
+                    "status": "available"
+                }
+            ]
         }
-      ]
-    },
-    {
-      "key": "side_grill",
-      "name": "Side (grill)",
-      "title": "Choose a side",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "fries",
-          "name": "Classic fries",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "salad",
-          "name": "Side salad",
-          "note": "Greens, tomato, cucumber",
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "rice",
-          "name": "Saffron rice",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "naan",
-          "name": "Garlic naan",
-          "note": null,
-          "price": 1.5,
-          "default": false
-        },
-        {
-          "key": "noside",
-          "name": "No side",
-          "note": null,
-          "price": 0,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "portion_grill",
-      "name": "Grill portion",
-      "title": "Choose a portion",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "regular",
-          "name": "Regular",
-          "note": null,
-          "price": 0,
-          "default": true
-        },
-        {
-          "key": "large",
-          "name": "Large",
-          "note": "About 50% more",
-          "price": 6,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "portion_starter",
-      "name": "Starter portion",
-      "title": "Choose a portion",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "regular",
-          "name": "Regular",
-          "note": null,
-          "price": 0,
-          "default": true
-        },
-        {
-          "key": "sharing",
-          "name": "Sharing size",
-          "note": "Serves 2–3",
-          "price": 5,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "size_side",
-      "name": "Side size",
-      "title": "Choose a size",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "regular",
-          "name": "Regular",
-          "note": null,
-          "price": 0,
-          "default": true
-        },
-        {
-          "key": "large",
-          "name": "Large",
-          "note": null,
-          "price": 2,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "size_drink",
-      "name": "Drink size",
-      "title": "Choose a size",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "regular",
-          "name": "Regular",
-          "note": "12 oz",
-          "price": 0,
-          "default": true
-        },
-        {
-          "key": "large",
-          "name": "Large",
-          "note": "20 oz",
-          "price": 1.5,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "ice",
-      "name": "Ice",
-      "title": "Ice",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": false,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "normal",
-          "name": "Normal ice",
-          "note": null,
-          "price": 0,
-          "default": true
-        },
-        {
-          "key": "light",
-          "name": "Light ice",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "noice",
-          "name": "No ice",
-          "note": null,
-          "price": 0,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "addons_burger",
-      "name": "Burger add-ons",
-      "title": "Add extras",
-      "hint": "Optional · up to 5",
-      "selection": "multiple",
-      "required": false,
-      "max": 5,
-      "free": false,
-      "choices": [
-        {
-          "key": "cheese",
-          "name": "Extra cheddar",
-          "note": null,
-          "price": 1.5,
-          "default": false
-        },
-        {
-          "key": "bacon",
-          "name": "Beef bacon",
-          "note": null,
-          "price": 2.5,
-          "default": false
-        },
-        {
-          "key": "egg",
-          "name": "Fried egg",
-          "note": null,
-          "price": 1.5,
-          "default": false
-        },
-        {
-          "key": "avo",
-          "name": "Avocado",
-          "note": null,
-          "price": 2,
-          "default": false
-        },
-        {
-          "key": "jal",
-          "name": "Jalapeños",
-          "note": null,
-          "price": 0.99,
-          "default": false
-        },
-        {
-          "key": "caramel",
-          "name": "Caramelized onions",
-          "note": null,
-          "price": 1,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "addons_main",
-      "name": "Mains add-ons",
-      "title": "Add extras",
-      "hint": "Optional · up to 3",
-      "selection": "multiple",
-      "required": false,
-      "max": 3,
-      "free": false,
-      "choices": [
-        {
-          "key": "cheese",
-          "name": "Extra cheese",
-          "note": null,
-          "price": 1.5,
-          "default": false
-        },
-        {
-          "key": "jal",
-          "name": "Jalapeños",
-          "note": null,
-          "price": 0.99,
-          "default": false
-        },
-        {
-          "key": "avo",
-          "name": "Avocado",
-          "note": null,
-          "price": 2,
-          "default": false
-        },
-        {
-          "key": "egg",
-          "name": "Fried egg",
-          "note": null,
-          "price": 1.5,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "sauces",
-      "name": "Sauces",
-      "title": "Add sauces",
-      "hint": "Optional · up to 3",
-      "selection": "multiple",
-      "required": false,
-      "max": 3,
-      "free": false,
-      "choices": [
-        {
-          "key": "bbq",
-          "name": "Smoky BBQ",
-          "note": null,
-          "price": 0.5,
-          "default": false
-        },
-        {
-          "key": "mint",
-          "name": "Mint chutney",
-          "note": null,
-          "price": 0.5,
-          "default": false
-        },
-        {
-          "key": "garlic",
-          "name": "Garlic mayo",
-          "note": null,
-          "price": 0.5,
-          "default": false
-        },
-        {
-          "key": "chili",
-          "name": "Ember chili",
-          "note": null,
-          "price": 0.5,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "addons_starter",
-      "name": "Starter add-ons",
-      "title": "Add extras",
-      "hint": "Optional · up to 3",
-      "selection": "multiple",
-      "required": false,
-      "max": 3,
-      "free": false,
-      "choices": [
-        {
-          "key": "dip",
-          "name": "Extra dip",
-          "note": null,
-          "price": 0.99,
-          "default": false
-        },
-        {
-          "key": "cheese",
-          "name": "Extra cheese",
-          "note": null,
-          "price": 1.5,
-          "default": false
-        },
-        {
-          "key": "bread",
-          "name": "Extra bread",
-          "note": null,
-          "price": 1.5,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "addons_dessert",
-      "name": "Dessert add-ons",
-      "title": "Add extras",
-      "hint": "Optional · up to 3",
-      "selection": "multiple",
-      "required": false,
-      "max": 3,
-      "free": false,
-      "choices": [
-        {
-          "key": "icecream",
-          "name": "Scoop of vanilla ice cream",
-          "note": null,
-          "price": 2.5,
-          "default": false
-        },
-        {
-          "key": "cream",
-          "name": "Whipped cream",
-          "note": null,
-          "price": 1,
-          "default": false
-        },
-        {
-          "key": "sauce",
-          "name": "Extra chocolate sauce",
-          "note": null,
-          "price": 0.99,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "remove_burger",
-      "name": "Remove (burger)",
-      "title": "Remove ingredients",
-      "hint": "Optional · free",
-      "selection": "multiple",
-      "required": false,
-      "max": null,
-      "free": true,
-      "choices": [
-        {
-          "key": "lettuce",
-          "name": "No lettuce",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "tomato",
-          "name": "No tomato",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "onion",
-          "name": "No onion",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "pickles",
-          "name": "No pickles",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "cheese",
-          "name": "No cheese",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "sauce",
-          "name": "No ember sauce",
-          "note": null,
-          "price": 0,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "remove_grill",
-      "name": "Remove (grill)",
-      "title": "Remove ingredients",
-      "hint": "Optional · free",
-      "selection": "multiple",
-      "required": false,
-      "max": null,
-      "free": true,
-      "choices": [
-        {
-          "key": "onion",
-          "name": "No onion",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "chili",
-          "name": "No green chili",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "glaze",
-          "name": "No glaze",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "garnish",
-          "name": "No garnish",
-          "note": null,
-          "price": 0,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "remove_main",
-      "name": "Remove (mains)",
-      "title": "Remove ingredients",
-      "hint": "Optional · free",
-      "selection": "multiple",
-      "required": false,
-      "max": null,
-      "free": true,
-      "choices": [
-        {
-          "key": "onion",
-          "name": "No onion",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "tomato",
-          "name": "No tomato",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "sauce",
-          "name": "No sauce",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "cheese",
-          "name": "No cheese",
-          "note": null,
-          "price": 0,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "remove_starter",
-      "name": "Remove (starters)",
-      "title": "Remove ingredients",
-      "hint": "Optional · free",
-      "selection": "multiple",
-      "required": false,
-      "max": null,
-      "free": true,
-      "choices": [
-        {
-          "key": "onion",
-          "name": "No onion",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "chili",
-          "name": "No chili",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "butter",
-          "name": "No butter",
-          "note": null,
-          "price": 0,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "spice",
-      "name": "Spice level",
-      "title": "Spice level",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": false,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "mild",
-          "name": "Mild",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "medium",
-          "name": "Medium",
-          "note": null,
-          "price": 0,
-          "default": true
-        },
-        {
-          "key": "hot",
-          "name": "Hot",
-          "note": "Extra chili",
-          "price": 0,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "drink",
-      "name": "Add a drink",
-      "title": "Add a drink",
-      "hint": "Optional",
-      "selection": "single",
-      "required": false,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "none",
-          "name": "No drink",
-          "note": null,
-          "price": 0,
-          "default": true
-        },
-        {
-          "key": "cola",
-          "name": "Cola",
-          "note": null,
-          "price": 2.49,
-          "default": false
-        },
-        {
-          "key": "lemon",
-          "name": "Mint lemonade",
-          "note": null,
-          "price": 3.99,
-          "default": false
-        },
-        {
-          "key": "lassi",
-          "name": "Mango lassi",
-          "note": null,
-          "price": 4.99,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "combo_drink",
-      "name": "Combo drink",
-      "title": "Choose your drink",
-      "hint": "Choose 1 · included",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "cola",
-          "name": "Cola",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "diet",
-          "name": "Diet cola",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "lemonlime",
-          "name": "Lemon-lime soda",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "lemon",
-          "name": "Mint lemonade",
-          "note": null,
-          "price": 1.5,
-          "default": false
-        },
-        {
-          "key": "lassi",
-          "name": "Mango lassi",
-          "note": null,
-          "price": 2.5,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "combo_side",
-      "name": "Combo side",
-      "title": "Choose your side",
-      "hint": "Choose 1 · included",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "loaded",
-          "name": "Loaded cheesy fries",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "fries",
-          "name": "Classic fries",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "salad",
-          "name": "Side salad",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "rings",
-          "name": "Onion rings",
-          "note": null,
-          "price": 0,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "family_sides",
-      "name": "Family feast sides",
-      "title": "Choose 2 sides",
-      "hint": "Required · choose up to 2",
-      "selection": "multiple",
-      "required": true,
-      "max": 2,
-      "free": false,
-      "choices": [
-        {
-          "key": "loaded",
-          "name": "Loaded cheesy fries",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "mac",
-          "name": "Smoked mac and cheese",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "naan",
-          "name": "Garlic butter naan",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "slaw",
-          "name": "House coleslaw",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "salad",
-          "name": "Side salad",
-          "note": null,
-          "price": 0,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "family_drinks",
-      "name": "Family feast drinks",
-      "title": "Choose your drinks",
-      "hint": "Choose 1 · four of the same",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "cola",
-          "name": "4× Cola",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "mixed",
-          "name": "4× mixed soft drinks",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "lemon",
-          "name": "4× Mint lemonade",
-          "note": null,
-          "price": 4,
-          "default": false
-        },
-        {
-          "key": "lassi",
-          "name": "4× Mango lassi",
-          "note": null,
-          "price": 8,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "size_pizza",
-      "name": "Pizza size",
-      "title": "Choose your size",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "p10",
-          "name": "10\" personal",
-          "note": "Serves 1",
-          "price": 0,
-          "default": true
-        },
-        {
-          "key": "p12",
-          "name": "12\" medium",
-          "note": "Serves 1–2 · most popular",
-          "price": 4,
-          "default": false
-        },
-        {
-          "key": "p16",
-          "name": "16\" large",
-          "note": "Serves 3–4",
-          "price": 9,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "crust_pizza",
-      "name": "Pizza crust",
-      "title": "Choose your crust",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "classic",
-          "name": "Classic hand-stretched",
-          "note": null,
-          "price": 0,
-          "default": true
-        },
-        {
-          "key": "thin",
-          "name": "Thin and crispy",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "stuffed",
-          "name": "Cheese-stuffed crust",
-          "note": null,
-          "price": 2.5,
-          "default": false
-        },
-        {
-          "key": "gf",
-          "name": "Gluten-free base",
-          "note": "Made in a kitchen that uses flour",
-          "price": 3,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "toppings_pizza",
-      "name": "Pizza toppings",
-      "title": "Add toppings",
-      "hint": "Optional · up to 6",
-      "selection": "multiple",
-      "required": false,
-      "max": 6,
-      "free": false,
-      "choices": [
-        {
-          "key": "mozz",
-          "name": "Extra mozzarella",
-          "note": null,
-          "price": 1.5,
-          "default": false
-        },
-        {
-          "key": "pep",
-          "name": "Beef pepperoni",
-          "note": null,
-          "price": 2,
-          "default": false
-        },
-        {
-          "key": "chicken",
-          "name": "Smoked chicken",
-          "note": null,
-          "price": 2.5,
-          "default": false
-        },
-        {
-          "key": "mush",
-          "name": "Mushrooms",
-          "note": null,
-          "price": 1,
-          "default": false
-        },
-        {
-          "key": "olive",
-          "name": "Black olives",
-          "note": null,
-          "price": 1,
-          "default": false
-        },
-        {
-          "key": "jal",
-          "name": "Jalapeños",
-          "note": null,
-          "price": 0.99,
-          "default": false
-        },
-        {
-          "key": "onion",
-          "name": "Red onion",
-          "note": null,
-          "price": 0.75,
-          "default": false
-        },
-        {
-          "key": "corn",
-          "name": "Sweetcorn",
-          "note": null,
-          "price": 0.75,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "remove_pizza",
-      "name": "Remove (pizza)",
-      "title": "Remove ingredients",
-      "hint": "Optional · free",
-      "selection": "multiple",
-      "required": false,
-      "max": null,
-      "free": true,
-      "choices": [
-        {
-          "key": "basil",
-          "name": "No basil",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "onion",
-          "name": "No onion",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "chili",
-          "name": "No green chilli",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "honey",
-          "name": "No hot honey",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "lightcheese",
-          "name": "Light cheese",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "lightsauce",
-          "name": "Light sauce",
-          "note": null,
-          "price": 0,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "dips_pizza",
-      "name": "Pizza dips",
-      "title": "Add dips",
-      "hint": "Optional · up to 3",
-      "selection": "multiple",
-      "required": false,
-      "max": 3,
-      "free": false,
-      "choices": [
-        {
-          "key": "garlic",
-          "name": "Garlic and herb dip",
-          "note": null,
-          "price": 0.99,
-          "default": false
-        },
-        {
-          "key": "bbq",
-          "name": "Smoky BBQ dip",
-          "note": null,
-          "price": 0.99,
-          "default": false
-        },
-        {
-          "key": "honey",
-          "name": "Chili honey dip",
-          "note": null,
-          "price": 0.99,
-          "default": false
-        }
-      ]
-    },
-    {
-      "key": "platter_bread",
-      "name": "Platter bread",
-      "title": "Choose your bread",
-      "hint": "Choose 1",
-      "selection": "single",
-      "required": true,
-      "max": 1,
-      "free": false,
-      "choices": [
-        {
-          "key": "naan",
-          "name": "Garlic butter naan × 2",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "plain",
-          "name": "Plain naan × 2",
-          "note": null,
-          "price": 0,
-          "default": false
-        },
-        {
-          "key": "rice",
-          "name": "Saffron rice instead",
-          "note": null,
-          "price": 0,
-          "default": false
-        }
-      ]
-    }
-  ],
-  "categories": [
-    {
-      "key": "deals",
-      "name": "Deals & combos",
-      "description": "Bundles that save you money. Prices already include the discount.",
-      "dishes": [
-        {
-          "key": "d_family",
-          "name": "Family feast",
-          "description": "BBQ ribs, oak-smoked brisket, chicken tikka, 2 sides and 4 drinks. Feeds 4. Save $27.92 vs ordering separately.",
-          "price": 59.99,
-          "compare_at_price": 87.91,
-          "image": "d_family.jpg",
-          "prep_minutes": 30,
-          "tags": [
-            "deal"
-          ],
-          "allergens": [
-            "gluten",
-            "milk",
-            "soy"
-          ],
-          "allergen_note": "Contains gluten, dairy and soy. See the allergen guide for each item.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "family_sides",
-            "family_drinks",
-            "spice"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "d_combo",
-          "name": "Burger combo",
-          "description": "Ember smash burger, a side and a drink. Save $5.48.",
-          "price": 17.99,
-          "compare_at_price": 23.47,
-          "image": "d_combo.jpg",
-          "prep_minutes": 15,
-          "tags": [
-            "deal"
-          ],
-          "allergens": [
-            "gluten",
-            "milk",
-            "eggs",
-            "sesame",
-            "mustard"
-          ],
-          "allergen_note": "Contains gluten, dairy, egg, sesame and mustard. See the allergen guide for each item.",
-          "available_from": "12:00",
-          "available_until": "16:00",
-          "available_days": [
-            1,
-            2,
-            3,
-            4,
-            5
-          ],
-          "availability_label": "Weekdays 12–4 pm",
-          "option_groups": [
-            "combo_side",
-            "combo_drink",
-            "remove_burger"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "d_platter",
-          "name": "Grill platter for two",
-          "description": "Chicken tikka, lamb chops, two naans and two mango lassis. Save $21.95.",
-          "price": 39.99,
-          "compare_at_price": 61.94,
-          "image": "d_platter.jpg",
-          "prep_minutes": 25,
-          "tags": [
-            "deal"
-          ],
-          "allergens": [
-            "gluten",
-            "milk"
-          ],
-          "allergen_note": "Contains dairy and gluten. See the allergen guide for each item.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "platter_bread",
-            "spice"
-          ],
-          "status": "available"
-        }
-      ]
-    },
-    {
-      "key": "starters",
-      "name": "Starters",
-      "description": "Small plates to share while the grill gets going.",
-      "dishes": [
-        {
-          "key": "pav",
-          "name": "Butter pav bhaji",
-          "description": "Spiced vegetable mash finished with butter, with toasted soft buns.",
-          "price": 9.99,
-          "compare_at_price": null,
-          "image": "pav.jpg",
-          "prep_minutes": 10,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "milk"
-          ],
-          "allergen_note": "Contains dairy. May contain gluten and nuts.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "portion_starter",
-            "addons_starter",
-            "remove_starter",
-            "spice"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "bowl",
-          "name": "Grilled power bowl",
-          "description": "Charred tofu, sweet corn, edamame, egg, red cabbage and crisp greens.",
-          "price": 12.99,
-          "compare_at_price": null,
-          "image": "bowl.jpg",
-          "prep_minutes": 10,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "milk"
-          ],
-          "allergen_note": "Contains dairy. May contain gluten and nuts.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "portion_starter",
-            "addons_starter",
-            "remove_starter",
-            "spice"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "corn",
-          "name": "Loaded charred corn",
-          "description": "Grilled corn ribs with chili butter, parmesan and lime.",
-          "price": 7.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 8,
-          "tags": [
-            "veg",
-            "spicy"
-          ],
-          "allergens": [
-            "milk"
-          ],
-          "allergen_note": "Contains dairy. May contain gluten and nuts.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "portion_starter",
-            "addons_starter",
-            "remove_starter",
-            "spice"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "wings",
-          "name": "Smoky chili wings",
-          "description": "Six wings smoked then flash-grilled, tossed in ember chili glaze.",
-          "price": 11.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 12,
-          "tags": [
-            "spicy"
-          ],
-          "allergens": [
-            "milk"
-          ],
-          "allergen_note": "Contains dairy. May contain gluten and nuts.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "portion_starter",
-            "addons_starter",
-            "remove_starter",
-            "spice"
-          ],
-          "status": "available"
-        }
-      ]
-    },
-    {
-      "key": "grill",
-      "name": "From the grill",
-      "description": "Cooked over oak and charcoal, the way it should be.",
-      "dishes": [
-        {
-          "key": "brisket",
-          "name": "Oak-smoked brisket",
-          "description": "Twelve-hour smoked brisket, sliced thick, with pickles and BBQ glaze.",
-          "price": 24.99,
-          "compare_at_price": null,
-          "image": "brisket.jpg",
-          "prep_minutes": 20,
-          "tags": [
-            "pick"
-          ],
-          "allergens": [
-            "milk",
-            "mustard"
-          ],
-          "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "portion_grill",
-            "side_grill",
-            "sauces",
-            "remove_grill",
-            "spice",
-            "drink"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "ribs",
-          "name": "Signature BBQ ribs",
-          "description": "Full rack of beef ribs, oak smoked and glazed, with cheesy fries.",
-          "price": 27.99,
-          "compare_at_price": null,
-          "image": "ribs.jpg",
-          "prep_minutes": 25,
-          "tags": [
-            "pick"
-          ],
-          "allergens": [
-            "milk",
-            "mustard"
-          ],
-          "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "portion_grill",
-            "side_grill",
-            "sauces",
-            "remove_grill",
-            "spice",
-            "drink"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "tikka",
-          "name": "Charcoal chicken tikka",
-          "description": "Yogurt and spice marinated chicken on skewers, with mint chutney.",
-          "price": 16.99,
-          "compare_at_price": null,
-          "image": "tikka.jpg",
-          "prep_minutes": 18,
-          "tags": [
-            "spicy"
-          ],
-          "allergens": [
-            "milk",
-            "mustard"
-          ],
-          "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "portion_grill",
-            "side_grill",
-            "sauces",
-            "remove_grill",
-            "spice",
-            "drink"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "lamb",
-          "name": "Rosemary lamb chops",
-          "description": "Four lamb chops with garlic, rosemary and chimichurri.",
-          "price": 26.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 22,
-          "tags": [],
-          "allergens": [
-            "milk",
-            "mustard"
-          ],
-          "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "portion_grill",
-            "side_grill",
-            "sauces",
-            "remove_grill",
-            "spice",
-            "drink"
-          ],
-          "status": "sold_out"
-        },
-        {
-          "key": "seekh",
-          "name": "Seekh kebab platter",
-          "description": "Minced beef kebabs with onion salad, naan and raita.",
-          "price": 18.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 18,
-          "tags": [
-            "spicy"
-          ],
-          "allergens": [
-            "milk",
-            "mustard"
-          ],
-          "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "portion_grill",
-            "side_grill",
-            "sauces",
-            "remove_grill",
-            "spice",
-            "drink"
-          ],
-          "status": "available"
-        }
-      ]
-    },
-    {
-      "key": "mains",
-      "name": "Mains",
-      "description": "Hearty plates, burgers and flatbreads.",
-      "dishes": [
-        {
-          "key": "burger",
-          "name": "Ember smash burger",
-          "description": "Smashed beef patty, aged cheddar, lettuce, tomato, onion, pickles and ember sauce.",
-          "price": 14.99,
-          "compare_at_price": null,
-          "image": "burger.jpg",
-          "prep_minutes": 15,
-          "tags": [
-            "best"
-          ],
-          "allergens": [
-            "gluten",
-            "milk",
-            "eggs",
-            "sesame",
-            "mustard"
-          ],
-          "allergen_note": "Contains gluten, dairy, egg, sesame and mustard. Halal.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_burger",
-            "side_main",
-            "addons_burger",
-            "remove_burger",
-            "spice",
-            "drink"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "steak",
-          "name": "Fire-grilled steak platter",
-          "description": "Sliced sirloin with chili, red onion and two house sides.",
-          "price": 29.99,
-          "compare_at_price": null,
-          "image": "steak.jpg",
-          "prep_minutes": 25,
-          "tags": [],
-          "allergens": [
-            "milk",
-            "mustard"
-          ],
-          "allergen_note": "Contains dairy and mustard. May contain gluten. Halal.",
-          "available_from": "17:00",
-          "available_until": "22:00",
-          "available_days": null,
-          "availability_label": "Dinner only · from 5 pm",
-          "option_groups": [
-            "portion_grill",
-            "side_grill",
-            "sauces",
-            "remove_grill",
-            "spice",
-            "drink"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "flat",
-          "name": "BBQ chicken flatbread",
-          "description": "Pulled chicken, pineapple, red onion, mozzarella and coriander.",
-          "price": 15.99,
-          "compare_at_price": null,
-          "image": "flat.jpg",
-          "prep_minutes": 15,
-          "tags": [],
-          "allergens": [
-            "gluten",
-            "milk"
-          ],
-          "allergen_note": "Contains gluten and dairy. Halal.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "side_main",
-            "addons_main",
-            "remove_main",
-            "drink"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "sando",
-          "name": "Smoked chicken sandwich",
-          "description": "Pulled smoked chicken, slaw and pickles on a toasted brioche bun.",
-          "price": 13.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 12,
-          "tags": [],
-          "allergens": [
-            "gluten",
-            "milk"
-          ],
-          "allergen_note": "Contains gluten and dairy. Halal.",
-          "available_from": "12:00",
-          "available_until": "16:00",
-          "available_days": null,
-          "availability_label": "Lunch only · 12–4 pm",
-          "option_groups": [
-            "side_main",
-            "addons_main",
-            "remove_main",
-            "drink"
-          ],
-          "status": "available"
-        }
-      ]
-    },
-    {
-      "key": "pizza",
-      "name": "Wood-fired pizza",
-      "description": "Hand-stretched dough, proved for 48 hours and blistered in the wood oven.",
-      "dishes": [
-        {
-          "key": "marg",
-          "name": "Margherita",
-          "description": "San Marzano tomato, fior di latte mozzarella, fresh basil and olive oil.",
-          "price": 12.99,
-          "compare_at_price": null,
-          "image": "marg.jpg",
-          "prep_minutes": 12,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "gluten",
-            "milk"
-          ],
-          "allergen_note": "Contains gluten and dairy. Gluten-free base available. All meat is halal.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_pizza",
-            "crust_pizza",
-            "toppings_pizza",
-            "remove_pizza",
-            "dips_pizza",
-            "drink"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "pep",
-          "name": "Ember pepperoni",
-          "description": "Beef pepperoni, mozzarella and tomato, finished with a drizzle of hot honey.",
-          "price": 14.99,
-          "compare_at_price": null,
-          "image": "pep.jpg",
-          "prep_minutes": 12,
-          "tags": [
-            "best"
-          ],
-          "allergens": [
-            "gluten",
-            "milk"
-          ],
-          "allergen_note": "Contains gluten and dairy. Gluten-free base available. All meat is halal.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_pizza",
-            "crust_pizza",
-            "toppings_pizza",
-            "remove_pizza",
-            "dips_pizza",
-            "drink"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "supreme",
-          "name": "Ember supreme",
-          "description": "Beef pepperoni, smoked chicken, mushrooms, red onion, sweetcorn and green chilli.",
-          "price": 16.99,
-          "compare_at_price": null,
-          "image": "supreme.jpg",
-          "prep_minutes": 14,
-          "tags": [
-            "spicy"
-          ],
-          "allergens": [
-            "gluten",
-            "milk"
-          ],
-          "allergen_note": "Contains gluten and dairy. Gluten-free base available. All meat is halal.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_pizza",
-            "crust_pizza",
-            "toppings_pizza",
-            "remove_pizza",
-            "dips_pizza",
-            "drink"
-          ],
-          "status": "available"
-        }
-      ]
-    },
-    {
-      "key": "sides",
-      "name": "Sides",
-      "description": "Every grill plate deserves a good sidekick.",
-      "dishes": [
-        {
-          "key": "fries",
-          "name": "Loaded cheesy fries",
-          "description": "Crispy fries, cheese sauce, crispy onions.",
-          "price": 5.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 8,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "gluten",
-            "milk"
-          ],
-          "allergen_note": "Contains gluten and dairy.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_side"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "mac",
-          "name": "Smoked mac and cheese",
-          "description": "Three-cheese mac baked with a smoky crumb.",
-          "price": 6.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 8,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "gluten",
-            "milk"
-          ],
-          "allergen_note": "Contains gluten and dairy.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_side"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "naan",
-          "name": "Garlic butter naan",
-          "description": "Fresh from the tandoor, brushed with garlic butter.",
-          "price": 3.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 5,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "gluten",
-            "milk"
-          ],
-          "allergen_note": "Contains gluten and dairy.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_side"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "slaw",
-          "name": "House coleslaw",
-          "description": "Crunchy cabbage and carrot in a tangy dressing.",
-          "price": 3.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 2,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "gluten",
-            "milk"
-          ],
-          "allergen_note": "Contains gluten and dairy.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_side"
-          ],
-          "status": "available"
-        }
-      ]
-    },
-    {
-      "key": "desserts",
-      "name": "Desserts",
-      "description": "Save room. Trust us.",
-      "dishes": [
-        {
-          "key": "cake",
-          "name": "Triple chocolate cake",
-          "description": "Layered chocolate cake with ganache drip and cocoa cream.",
-          "price": 8.99,
-          "compare_at_price": null,
-          "image": "cake.jpg",
-          "prep_minutes": 5,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "gluten",
-            "milk",
-            "eggs",
-            "tree_nuts"
-          ],
-          "allergen_note": "Contains gluten, dairy, egg and nuts.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "addons_dessert"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "kulfi",
-          "name": "Pistachio kulfi",
-          "description": "Traditional frozen dessert with pistachio and cardamom.",
-          "price": 6.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 2,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "gluten",
-            "milk",
-            "eggs",
-            "tree_nuts"
-          ],
-          "allergen_note": "Contains gluten, dairy, egg and nuts.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "addons_dessert"
-          ],
-          "status": "hidden"
-        }
-      ]
-    },
-    {
-      "key": "drinks",
-      "name": "Drinks",
-      "description": "Cold drinks to cool the heat.",
-      "dishes": [
-        {
-          "key": "lassi",
-          "name": "Mango lassi",
-          "description": "Thick, chilled yogurt drink with ripe mango.",
-          "price": 4.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 2,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "milk"
-          ],
-          "allergen_note": "Contains dairy in lassi only.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_drink",
-            "ice"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "lemon",
-          "name": "Mint lemonade",
-          "description": "Fresh lemon, mint and a little sparkle.",
-          "price": 3.99,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 2,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "milk"
-          ],
-          "allergen_note": "Contains dairy in lassi only.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_drink",
-            "ice"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "tea",
-          "name": "Peach iced tea",
-          "description": "Brewed in-house, lightly sweet.",
-          "price": 3.49,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 2,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "milk"
-          ],
-          "allergen_note": "Contains dairy in lassi only.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_drink",
-            "ice"
-          ],
-          "status": "available"
-        },
-        {
-          "key": "soda",
-          "name": "Soft drinks",
-          "description": "Cola, diet cola or lemon-lime.",
-          "price": 2.49,
-          "compare_at_price": null,
-          "image": null,
-          "prep_minutes": 1,
-          "tags": [
-            "veg"
-          ],
-          "allergens": [
-            "milk"
-          ],
-          "allergen_note": "Contains dairy in lassi only.",
-          "available_from": null,
-          "available_until": null,
-          "available_days": null,
-          "availability_label": null,
-          "option_groups": [
-            "size_drink",
-            "ice"
-          ],
-          "status": "available"
-        }
-      ]
-    }
-  ]
+    ]
 }

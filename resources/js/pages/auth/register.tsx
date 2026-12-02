@@ -1,12 +1,15 @@
-import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { login } from '@/routes';
+import { Form, Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
+import {
+    AuthTabs,
+    Checkbox,
+    Field,
+    PasswordField,
+    PasswordStrength,
+    SubmitButton,
+    fieldClass,
+} from '@/components/auth/auth-fields';
+import { login, register } from '@/routes';
 import { store } from '@/routes/register';
 
 type Props = {
@@ -14,107 +17,149 @@ type Props = {
 };
 
 export default function Register({ passwordRules }: Props) {
+    const [password, setPassword] = useState('');
+
     return (
         <>
-            <Head title="Register" />
+            <Head title="Create an account" />
+
+            <AuthTabs
+                current="register"
+                signInHref={login().url}
+                registerHref={register().url}
+            />
+
             <Form
                 {...store.form()}
-                resetOnSuccess={['password', 'password_confirmation']}
+                resetOnSuccess={['password']}
                 disableWhileProcessing
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-3.5"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-                                <Input
-                                    id="name"
-                                    type="text"
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field
+                                label="First name"
+                                htmlFor="first_name"
+                                error={errors.first_name}
+                            >
+                                <input
+                                    id="first_name"
+                                    name="first_name"
                                     required
                                     autoFocus
-                                    tabIndex={1}
-                                    autoComplete="name"
-                                    name="name"
-                                    placeholder="Full name"
+                                    autoComplete="given-name"
+                                    placeholder="Ayesha"
+                                    aria-invalid={!!errors.first_name}
+                                    className={fieldClass(!!errors.first_name)}
                                 />
-                                <InputError
-                                    message={errors.name}
-                                    className="mt-2"
+                            </Field>
+                            <Field
+                                label="Last name"
+                                htmlFor="last_name"
+                                error={errors.last_name}
+                            >
+                                <input
+                                    id="last_name"
+                                    name="last_name"
+                                    required
+                                    autoComplete="family-name"
+                                    placeholder="Khan"
+                                    aria-invalid={!!errors.last_name}
+                                    className={fieldClass(!!errors.last_name)}
                                 />
-                            </div>
+                            </Field>
+                        </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <Field
+                                label="Mobile number"
+                                htmlFor="phone"
+                                error={errors.phone}
+                            >
+                                <input
+                                    id="phone"
+                                    name="phone"
+                                    type="tel"
+                                    required
+                                    autoComplete="tel"
+                                    placeholder="(555) 010-2030"
+                                    aria-invalid={!!errors.phone}
+                                    className={fieldClass(!!errors.phone)}
+                                />
+                            </Field>
+
+                            <Field
+                                label="Email"
+                                htmlFor="email"
+                                error={errors.email}
+                            >
+                                <input
                                     id="email"
+                                    name="email"
                                     type="email"
                                     required
-                                    tabIndex={2}
                                     autoComplete="email"
-                                    name="email"
-                                    placeholder="email@example.com"
+                                    placeholder="you@email.com"
+                                    aria-invalid={!!errors.email}
+                                    className={fieldClass(!!errors.email)}
                                 />
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
-                                <PasswordInput
-                                    id="password"
-                                    required
-                                    tabIndex={3}
-                                    autoComplete="new-password"
-                                    name="password"
-                                    placeholder="Password"
-                                    passwordrules={passwordRules}
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">
-                                    Confirm password
-                                </Label>
-                                <PasswordInput
-                                    id="password_confirmation"
-                                    required
-                                    tabIndex={4}
-                                    autoComplete="new-password"
-                                    name="password_confirmation"
-                                    placeholder="Confirm password"
-                                    passwordrules={passwordRules}
-                                />
-                                <InputError
-                                    message={errors.password_confirmation}
-                                />
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-2 w-full"
-                                tabIndex={5}
-                                data-test="register-user-button"
-                            >
-                                {processing && <Spinner />}
-                                Create account
-                            </Button>
+                            </Field>
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={6}>
-                                Log in
-                            </TextLink>
+                        <Field
+                            label="Password"
+                            htmlFor="password"
+                            error={errors.password}
+                        >
+                            <PasswordField
+                                id="password"
+                                name="password"
+                                required
+                                autoComplete="new-password"
+                                placeholder="8 or more characters"
+                                passwordrules={passwordRules}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                invalid={!!errors.password}
+                            />
+                            <PasswordStrength password={password} />
+                        </Field>
+
+                        <div className="flex flex-col gap-1">
+                            <Checkbox name="terms" invalid={!!errors.terms}>
+                                I agree to the terms and privacy policy.
+                            </Checkbox>
+                            {errors.terms && (
+                                <span className="text-[13px] text-ember-danger">
+                                    {errors.terms}
+                                </span>
+                            )}
                         </div>
+
+                        <SubmitButton
+                            processing={processing}
+                            processingLabel="Creating your account…"
+                        >
+                            Create account
+                        </SubmitButton>
                     </>
                 )}
             </Form>
+
+            <p className="text-center text-sm text-ember-text">
+                Already have an account?{' '}
+                <Link href={login()} className="font-bold text-ember-link">
+                    Sign in
+                </Link>
+            </p>
         </>
     );
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    title: 'Create your account',
+    description:
+        'Order faster, track deliveries and book tables. We only use your number for order updates.',
+    panel: 'join',
 };

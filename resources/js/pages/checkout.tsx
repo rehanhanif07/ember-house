@@ -1,0 +1,1362 @@
+import { Head, Link, router } from '@inertiajs/react';
+import { Check, Minus, Plus } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import AppLogoIcon from '@/components/app-logo-icon';
+import { PromoCelebration } from '@/components/checkout/confetti';
+import { useInitials } from '@/hooks/use-initials';
+import { useCart } from '@/lib/cart';
+import { HttpError, postJson } from '@/lib/http';
+import type { Ordering, OrderTime } from '@/lib/menu';
+import { dateFor, dayLabel, formatMinutes, money, slotsFor } from '@/lib/menu';
+import { cn } from '@/lib/utils';
+import { menu } from '@/routes';
+import { quote as quoteRoute, store as storeRoute } from '@/routes/checkout';
+import { edit as editProfile } from '@/routes/profile';
+
+type SavedAddress = {
+    id: number;
+    label: string | null;
+    line: string;
+    instructions: string | null;
+};
+
+type Props = {
+    contact: { name: string; email: string; phone: string | null };
+    addresses: SavedAddress[];
+    ordering: Ordering;
+    checkout: {
+        tipPercentages: number[];
+        defaultTip: number;
+        cashLimit: number;
+        cardEnabled: boolean;
+        largeOrderSubtotal: number;
+        largeOrderItems: number;
+        largeOrderLeadHours: number;
+    };
+    restaurant: { address: string; phone: string };
+};
+
+type Quote = {
+    items: {
+        index: number;
+        unitPrice: number;
+        quantity: number;
+        lineTotal: number;
+    }[];
+    errors: Record<string, string>;
+    count: number;
+    subtotal: number;
+    promo: { code: string; summary: string } | null;
+    promoError: string | null;
+    discount: number;
+    deliveryFee: number;
+    freeDelivery: boolean;
+    serviceFee: number;
+    tax: number;
+    tipPercent: number;
+    tip: number;
+    total: number;
+    largeOrder: boolean;
+    timeProblem: string | null;
+};
+
+type PaymentChoice = 'card' | 'cash';
+
+const SLOT_GROUPS = [
+    { label: 'Lunch', hint: '12 – 3 pm', from: 0, to: 15 * 60 },
+    { label: 'Afternoon', hint: '3 – 5 pm', from: 15 * 60, to: 17 * 60 },
+    { label: 'Dinner', hint: '5 – 9 pm', from: 17 * 60, to: 21 * 60 },
+    { label: 'Late night', hint: 'after 9 pm', from: 21 * 60, to: 24 * 60 },
+];
+
+function isoDate(today: string, offset: number): string {
+    const d = dateFor(today, offset);
+
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export default function CheckoutPage({
+    contact,
+    addresses,
+    ordering,
+    checkout,
+    restaurant,
+}: Props) {
+    const cart = useCart();
+    const getInitials = useInitials();
+    const delivery = cart.mode === 'delivery';
+
+    const [addressId, setAddressId] = useState<number | 'new'>(
+        addresses[0]?.id ?? 'new',
+    );
+    const [address, setAddress] = useState({
+        line1: '',
+        line2: '',
+        city: '',
+        postcode: '',
+    });
+    const [saveAddress, setSaveAddress] = useState(true);
+    const [riderNote, setRiderNote] = useState(
+        addresses[0]?.instructions ?? '',
+    );
+    const [phone, setPhone] = useState(contact.phone ?? '');
+    const [sms, setSms] = useState(true);
+    const [scheduling, setScheduling] = useState(cart.orderTime !== null);
+    const [dayTab, setDayTab] = useState(cart.orderTime?.dayOffset ?? 0);
+    const [payment, setPayment] = useState<PaymentChoice>(
+        checkout.cardEnabled ? 'card' : 'cash',
+    );
+    const [tip, setTip] = useState(checkout.defaultTip);
+    const [promoInput, setPromoInput] = useState('');
+    const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
+    const [promoError, setPromoError] = useState<string | null>(null);
+    const [celebration, setCelebration] = useState(0);
+    const justApplied = useRef(false);
+    const [quote, setQuote] = useState<Quote | null>(null);
+    const [quoteFailed, setQuoteFailed] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [processing, setProcessing] = useState(false);
+
+    const linesPayload = useMemo(
+        () =>
+            cart.lines.map((l) => ({
+                dishId: l.dishId,
+                choiceIds: l.choiceIds,
+                qty: l.qty,
+                note: l.note || null,
+            })),
+        [cart.lines],
+    );
+    const when = scheduling ? cart.orderTime : null;
+    const timePayload = when
+        ? {
+              scheduled_date: isoDate(ordering.today, when.dayOffset),
+              scheduled_minutes: when.minutes,
+          }
+        : {};
+
+    // Live, server-priced summary.
+    useEffect(() => {
+        if (linesPayload.length === 0) {
+            setQuote(null);
+
+            return;
+        }
+
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => {
+            postJson<Quote>(
+                quoteRoute.url(),
+                {
+                    lines: linesPayload,
+                    fulfilment: cart.mode,
+                    ...timePayload,
+                    promo_code: appliedPromo,
+                    tip_percent: delivery ? tip : 0,
+                },
+                controller.signal,
+            )
+                .then((q) => {
+                    setQuote(q);
+                    setQuoteFailed(false);
+
+                    if (appliedPromo && q.promoError) {
+                        setPromoError(q.promoError);
+                        setAppliedPromo(null);
+                    } else if (appliedPromo && q.promo && justApplied.current) {
+                        justApplied.current = false;
+                        setCelebration((n) => n + 1);
+                    }
+                })
+                .catch((e) => {
+                    if (
+                        !(e instanceof DOMException && e.name === 'AbortError')
+                    ) {
+                        setQuoteFailed(e instanceof HttpError);
+                    }
+                });
+        }, 200);
+
+        return () => {
+            controller.abort();
+            window.clearTimeout(timer);
+        };
+        // timePayload is derived from `when`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [
+        linesPayload,
+        cart.mode,
+        when?.dayOffset,
+        when?.minutes,
+        appliedPromo,
+        tip,
+        delivery,
+    ]);
+
+    const largeOrder = quote?.largeOrder ?? false;
+
+    useEffect(() => {
+        if (largeOrder) {
+            setScheduling(true);
+        }
+    }, [largeOrder]);
+
+    // Time windows the customer can pick (big orders need a day's notice).
+    const leadMinutes = largeOrder ? checkout.largeOrderLeadHours * 60 : 0;
+    const slotsOn = (day: number) =>
+        slotsFor(ordering, day).filter(
+            (m) => day * 1440 + m >= ordering.nowMinutes + leadMinutes,
+        );
+    const days = Array.from(
+        { length: ordering.scheduleDays + 1 },
+        (_, i) => i,
+    ).filter((d) => slotsOn(d).length > 0);
+    const shownDay = days.includes(dayTab) ? dayTab : (days[0] ?? 0);
+    // A time picked earlier that no longer fits (too soon now, or a big order) doesn't count.
+    const validTime: OrderTime =
+        cart.orderTime &&
+        slotsOn(cart.orderTime.dayOffset).includes(cart.orderTime.minutes)
+            ? cart.orderTime
+            : null;
+
+    const applyPromo = () => {
+        const code = promoInput.trim().toUpperCase();
+
+        if (!code) {
+            return;
+        }
+
+        setPromoError(null);
+        justApplied.current = true;
+        setAppliedPromo(code);
+    };
+
+    const placeOrder = () => {
+        if (scheduling && !validTime) {
+            setErrors({ scheduled_minutes: 'Pick a time window to continue.' });
+
+            return;
+        }
+
+        setProcessing(true);
+        router.post(
+            storeRoute.url(),
+            {
+                lines: linesPayload,
+                fulfilment: cart.mode,
+                ...timePayload,
+                promo_code: appliedPromo,
+                tip_percent: delivery ? tip : 0,
+                phone,
+                sms_updates: sms,
+                address_id: delivery && addressId !== 'new' ? addressId : null,
+                address: delivery && addressId === 'new' ? address : null,
+                save_address: saveAddress,
+                rider_note: delivery ? riderNote || null : null,
+                payment_method: payment,
+            },
+            {
+                preserveScroll: true,
+                onError: (errs) => setErrors(errs as Record<string, string>),
+                onSuccess: () => cart.clear(),
+                onFinish: () => setProcessing(false),
+            },
+        );
+    };
+
+    const lineError = (i: number) =>
+        errors[`lines.${i}`] ?? quote?.errors[`lines.${i}`];
+    const blockingCount = cart.lines.filter((_, i) => lineError(i)).length;
+    const cashTooBig =
+        delivery &&
+        payment === 'cash' &&
+        (quote?.total ?? 0) > checkout.cashLimit;
+    const errorList = Object.entries(errors).filter(
+        ([key]) => !key.startsWith('lines.'),
+    );
+
+    if (!cart.ready) {
+        return (
+            <>
+                <Head title="Checkout" />
+                <main id="main" aria-busy="true" className="min-h-[60vh]" />
+            </>
+        );
+    }
+
+    if (cart.lines.length === 0) {
+        return (
+            <>
+                <Head title="Checkout" />
+                <main
+                    id="main"
+                    className="mx-auto flex max-w-[640px] flex-col items-center gap-4 px-5 py-24 text-center"
+                >
+                    <AppLogoIcon className="size-14 text-ember-link" />
+                    <h1 className="font-display text-4xl font-semibold">
+                        Your order is empty
+                    </h1>
+                    <p className="text-ember-text">
+                        Add a few dishes from the menu, then come back here to
+                        check out.
+                    </p>
+                    <Link
+                        href={menu()}
+                        className="mt-2 rounded-full bg-ember-flame px-7 py-4 font-bold text-ember-charcoal"
+                    >
+                        Browse the menu
+                    </Link>
+                </main>
+            </>
+        );
+    }
+
+    return (
+        <>
+            <Head title="Checkout" />
+            <main
+                id="main"
+                className="mx-auto flex max-w-[1240px] flex-col gap-8 px-5 pt-10 pb-28 md:px-8 md:pt-12"
+            >
+                <div className="flex flex-col gap-2">
+                    <nav
+                        aria-label="Breadcrumb"
+                        className="text-sm text-ember-caption"
+                    >
+                        <Link href={menu()} className="text-ember-caption">
+                            Menu
+                        </Link>{' '}
+                        <span aria-hidden="true">/</span>{' '}
+                        <span className="font-bold text-ember-charcoal">
+                            Checkout
+                        </span>
+                    </nav>
+                    <h1 className="font-display text-[40px] leading-[1.05] font-semibold md:text-[52px]">
+                        Checkout
+                    </h1>
+                </div>
+
+                <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+                    <div className="flex min-w-0 flex-1 flex-col gap-5">
+                        <Section step={1} title="How do you want your food?">
+                            <div
+                                role="radiogroup"
+                                aria-label="Order type"
+                                className="grid gap-3 sm:grid-cols-2"
+                            >
+                                <RadioTile
+                                    checked={delivery}
+                                    onSelect={() => cart.setMode('delivery')}
+                                    title="Delivery"
+                                >
+                                    {ordering.deliveryEta} ·{' '}
+                                    {quote?.freeDelivery
+                                        ? 'Free delivery'
+                                        : `${money(ordering.deliveryFee)}, free over ${money(ordering.freeDeliveryOver)}`}
+                                </RadioTile>
+                                <RadioTile
+                                    checked={!delivery}
+                                    onSelect={() => cart.setMode('pickup')}
+                                    title="Pickup"
+                                >
+                                    Ready in {ordering.pickupEta} · Always free
+                                </RadioTile>
+                            </div>
+                        </Section>
+
+                        <Section step={2} title="Contact details">
+                            <div className="flex items-center gap-3.5 rounded-[18px] bg-ember-cream p-4">
+                                <span
+                                    aria-hidden="true"
+                                    className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ember-gold font-bold"
+                                >
+                                    {getInitials(contact.name)}
+                                </span>
+                                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    <span className="text-base font-bold">
+                                        {contact.name}
+                                    </span>
+                                    <span className="text-sm [overflow-wrap:anywhere] text-ember-text">
+                                        {contact.email}
+                                    </span>
+                                </span>
+                                <Link
+                                    href={editProfile()}
+                                    className="shrink-0 text-sm font-bold text-ember-link"
+                                >
+                                    Edit
+                                </Link>
+                            </div>
+                            <Field label="Phone number" error={errors.phone}>
+                                <input
+                                    type="tel"
+                                    autoComplete="tel"
+                                    value={phone}
+                                    onChange={(e) => setPhone(e.target.value)}
+                                    placeholder="(555) 010-2030"
+                                    aria-invalid={!!errors.phone}
+                                    className={inputClass(!!errors.phone)}
+                                />
+                            </Field>
+                            <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={sms}
+                                    onChange={(e) => setSms(e.target.checked)}
+                                    className="size-5 accent-ember-flame"
+                                />
+                                Text me order updates
+                            </label>
+                        </Section>
+
+                        <Section
+                            step={3}
+                            title={
+                                delivery
+                                    ? 'Delivery address'
+                                    : 'Pickup location'
+                            }
+                        >
+                            {delivery ? (
+                                <>
+                                    <div
+                                        role="radiogroup"
+                                        aria-label="Saved addresses"
+                                        className="flex flex-col gap-2.5"
+                                    >
+                                        {addresses.map((a) => (
+                                            <RadioTile
+                                                key={a.id}
+                                                checked={addressId === a.id}
+                                                onSelect={() => {
+                                                    setAddressId(a.id);
+                                                    setRiderNote(
+                                                        a.instructions ?? '',
+                                                    );
+                                                }}
+                                                title={a.label ?? a.line}
+                                            >
+                                                {a.label
+                                                    ? a.line
+                                                    : 'Saved address'}
+                                            </RadioTile>
+                                        ))}
+                                        {addresses.length > 0 && (
+                                            <RadioTile
+                                                checked={addressId === 'new'}
+                                                onSelect={() =>
+                                                    setAddressId('new')
+                                                }
+                                                title="Use a new address"
+                                            >
+                                                Deliver somewhere else
+                                            </RadioTile>
+                                        )}
+                                    </div>
+                                    {addressId === 'new' && (
+                                        <div className="grid gap-4 sm:grid-cols-6">
+                                            <Field
+                                                label="Street address"
+                                                error={errors['address.line1']}
+                                                className="sm:col-span-4"
+                                            >
+                                                <input
+                                                    autoComplete="address-line1"
+                                                    value={address.line1}
+                                                    onChange={(e) =>
+                                                        setAddress({
+                                                            ...address,
+                                                            line1: e.target
+                                                                .value,
+                                                        })
+                                                    }
+                                                    placeholder="245 Market Street"
+                                                    aria-invalid={
+                                                        !!errors[
+                                                            'address.line1'
+                                                        ]
+                                                    }
+                                                    className={inputClass(
+                                                        !!errors[
+                                                            'address.line1'
+                                                        ],
+                                                    )}
+                                                />
+                                            </Field>
+                                            <Field
+                                                label="Apt, suite (optional)"
+                                                className="sm:col-span-2"
+                                            >
+                                                <input
+                                                    autoComplete="address-line2"
+                                                    value={address.line2}
+                                                    onChange={(e) =>
+                                                        setAddress({
+                                                            ...address,
+                                                            line2: e.target
+                                                                .value,
+                                                        })
+                                                    }
+                                                    placeholder="Apt 4B"
+                                                    className={inputClass(
+                                                        false,
+                                                    )}
+                                                />
+                                            </Field>
+                                            <Field
+                                                label="City"
+                                                error={errors['address.city']}
+                                                className="sm:col-span-4"
+                                            >
+                                                <input
+                                                    autoComplete="address-level2"
+                                                    value={address.city}
+                                                    onChange={(e) =>
+                                                        setAddress({
+                                                            ...address,
+                                                            city: e.target
+                                                                .value,
+                                                        })
+                                                    }
+                                                    aria-invalid={
+                                                        !!errors['address.city']
+                                                    }
+                                                    className={inputClass(
+                                                        !!errors[
+                                                            'address.city'
+                                                        ],
+                                                    )}
+                                                />
+                                            </Field>
+                                            <Field
+                                                label="ZIP code"
+                                                error={
+                                                    errors['address.postcode']
+                                                }
+                                                className="sm:col-span-2"
+                                            >
+                                                <input
+                                                    autoComplete="postal-code"
+                                                    inputMode="numeric"
+                                                    value={address.postcode}
+                                                    onChange={(e) =>
+                                                        setAddress({
+                                                            ...address,
+                                                            postcode:
+                                                                e.target.value,
+                                                        })
+                                                    }
+                                                    placeholder="62701"
+                                                    aria-invalid={
+                                                        !!errors[
+                                                            'address.postcode'
+                                                        ]
+                                                    }
+                                                    className={inputClass(
+                                                        !!errors[
+                                                            'address.postcode'
+                                                        ],
+                                                    )}
+                                                />
+                                            </Field>
+                                            <label className="flex cursor-pointer items-center gap-2.5 text-sm sm:col-span-6">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={saveAddress}
+                                                    onChange={(e) =>
+                                                        setSaveAddress(
+                                                            e.target.checked,
+                                                        )
+                                                    }
+                                                    className="size-5 accent-ember-flame"
+                                                />
+                                                Save this address for next time
+                                            </label>
+                                        </div>
+                                    )}
+                                    <Field label="Instructions for the rider (optional)">
+                                        <textarea
+                                            value={riderNote}
+                                            onChange={(e) =>
+                                                setRiderNote(
+                                                    e.target.value.slice(
+                                                        0,
+                                                        255,
+                                                    ),
+                                                )
+                                            }
+                                            rows={2}
+                                            placeholder="Gate code 1234, leave at the door"
+                                            className="resize-none rounded-[14px] border-[1.5px] border-[#D9CCB9] bg-white px-4 py-3.5 text-base"
+                                        />
+                                    </Field>
+                                </>
+                            ) : (
+                                <div className="flex items-center gap-[18px] rounded-[18px] bg-ember-cream p-4">
+                                    <span
+                                        aria-hidden="true"
+                                        className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-ember-charcoal"
+                                    >
+                                        <AppLogoIcon className="size-8 text-ember-flame" />
+                                    </span>
+                                    <div className="flex flex-col gap-1">
+                                        <span className="text-[17px] font-bold">
+                                            Ember House
+                                        </span>
+                                        <span className="text-sm text-ember-text">
+                                            {restaurant.address}
+                                        </span>
+                                        <span className="text-[13px] text-ember-text">
+                                            Call us on {restaurant.phone}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                        </Section>
+
+                        <Section step={4} title="When?">
+                            <div
+                                role="radiogroup"
+                                aria-label="Order time"
+                                className="grid gap-3 sm:grid-cols-2"
+                            >
+                                <RadioTile
+                                    checked={!scheduling}
+                                    disabled={largeOrder}
+                                    onSelect={() => {
+                                        setScheduling(false);
+                                        cart.setOrderTime(null);
+                                    }}
+                                    title="As soon as possible"
+                                >
+                                    {delivery
+                                        ? `Delivery in about ${ordering.deliveryEta}`
+                                        : `Ready in about ${ordering.pickupEta}`}
+                                </RadioTile>
+                                <RadioTile
+                                    checked={scheduling}
+                                    onSelect={() => setScheduling(true)}
+                                    title="Schedule ahead"
+                                >
+                                    Up to {ordering.scheduleDays} days ahead
+                                </RadioTile>
+                            </div>
+
+                            {largeOrder && (
+                                <p
+                                    role="note"
+                                    className="rounded-[14px] bg-[#FBEBD0] px-3.5 py-3 text-sm leading-normal text-[#4A3A1E]"
+                                >
+                                    Big order! Orders over{' '}
+                                    {money(checkout.largeOrderSubtotal)} or{' '}
+                                    {checkout.largeOrderItems} items need{' '}
+                                    {checkout.largeOrderLeadHours} hours’ notice
+                                    so the kitchen can prepare. Please pick a
+                                    time below.
+                                </p>
+                            )}
+
+                            {scheduling && (
+                                <div className="flex flex-col gap-3.5">
+                                    <span className="text-[13px] text-ember-caption">
+                                        {ordering.slotMinutes}-minute windows
+                                    </span>
+                                    <div
+                                        role="group"
+                                        aria-label="Day"
+                                        className="flex gap-2 overflow-x-auto pb-1"
+                                    >
+                                        {days.map((d) => {
+                                            const on = d === shownDay;
+                                            const date = dateFor(
+                                                ordering.today,
+                                                d,
+                                            );
+
+                                            return (
+                                                <button
+                                                    key={d}
+                                                    type="button"
+                                                    aria-pressed={on}
+                                                    onClick={() => setDayTab(d)}
+                                                    className={cn(
+                                                        'flex min-h-14 min-w-[74px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-2xl border-[1.5px] px-3 font-bold',
+                                                        on
+                                                            ? 'border-ember-charcoal bg-ember-charcoal text-ember-cream'
+                                                            : 'border-[#DCCFBD] bg-white',
+                                                    )}
+                                                >
+                                                    <span className="text-xs">
+                                                        {d <= 1
+                                                            ? dayLabel(
+                                                                  ordering.today,
+                                                                  d,
+                                                              )
+                                                            : date.toLocaleDateString(
+                                                                  'en-US',
+                                                                  {
+                                                                      weekday:
+                                                                          'short',
+                                                                  },
+                                                              )}
+                                                    </span>
+                                                    <span className="text-sm">
+                                                        {date.toLocaleDateString(
+                                                            'en-US',
+                                                            {
+                                                                month: 'short',
+                                                                day: 'numeric',
+                                                            },
+                                                        )}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    {SLOT_GROUPS.map((group) => {
+                                        const slots = slotsOn(shownDay).filter(
+                                            (m) =>
+                                                m >= group.from && m < group.to,
+                                        );
+
+                                        return (
+                                            <div
+                                                key={group.label}
+                                                className="flex flex-col gap-2"
+                                            >
+                                                <span className="text-sm font-bold text-ember-text">
+                                                    {group.label}{' '}
+                                                    <span className="font-medium text-ember-caption">
+                                                        · {group.hint}
+                                                    </span>
+                                                </span>
+                                                {slots.length === 0 ? (
+                                                    <span className="text-[13px] text-ember-caption">
+                                                        No{' '}
+                                                        {group.label.toLowerCase()}{' '}
+                                                        windows left on this
+                                                        day.
+                                                    </span>
+                                                ) : (
+                                                    <div
+                                                        role="group"
+                                                        aria-label={`${group.label} time windows`}
+                                                        className="grid grid-cols-3 gap-2 sm:grid-cols-6"
+                                                    >
+                                                        {slots.map((m) => {
+                                                            const on =
+                                                                validTime?.dayOffset ===
+                                                                    shownDay &&
+                                                                validTime.minutes ===
+                                                                    m;
+
+                                                            return (
+                                                                <button
+                                                                    key={m}
+                                                                    type="button"
+                                                                    aria-pressed={
+                                                                        on
+                                                                    }
+                                                                    aria-label={`${dayLabel(ordering.today, shownDay)}, ${formatMinutes(m)} to ${formatMinutes(m + ordering.slotMinutes)}`}
+                                                                    onClick={() =>
+                                                                        cart.setOrderTime(
+                                                                            {
+                                                                                dayOffset:
+                                                                                    shownDay,
+                                                                                minutes:
+                                                                                    m,
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                    className={cn(
+                                                                        'min-h-11 cursor-pointer rounded-xl border-[1.5px] text-sm font-bold',
+                                                                        on
+                                                                            ? 'border-ember-flame bg-[#FFF4EC]'
+                                                                            : 'border-[#E4D8C6] bg-white hover:border-ember-charcoal',
+                                                                    )}
+                                                                >
+                                                                    {formatMinutes(
+                                                                        m,
+                                                                    )}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                    {validTime && (
+                                        <div className="flex items-start gap-2.5 rounded-[14px] bg-[#E3F0D8] px-3.5 py-3 text-sm text-ember-success">
+                                            <Check
+                                                className="mt-0.5 size-[18px] shrink-0"
+                                                strokeWidth={2.4}
+                                                aria-hidden="true"
+                                            />
+                                            <span>
+                                                <strong>
+                                                    {dayLabel(
+                                                        ordering.today,
+                                                        validTime.dayOffset,
+                                                    )}
+                                                    ,{' '}
+                                                    {formatMinutes(
+                                                        validTime.minutes,
+                                                    )}{' '}
+                                                    –{' '}
+                                                    {formatMinutes(
+                                                        validTime.minutes +
+                                                            ordering.slotMinutes,
+                                                    )}
+                                                </strong>
+                                                <br />
+                                                We’ll start cooking shortly
+                                                before your window.
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                            {(errors.scheduled_minutes ||
+                                (quote?.timeProblem &&
+                                    (!scheduling || validTime))) && (
+                                <span
+                                    role="alert"
+                                    className="text-[13px] font-bold text-ember-danger"
+                                >
+                                    {errors.scheduled_minutes ??
+                                        quote?.timeProblem}
+                                </span>
+                            )}
+                        </Section>
+
+                        <Section step={5} title="Payment">
+                            <div
+                                role="radiogroup"
+                                aria-label="Payment method"
+                                className="flex flex-col gap-2.5"
+                            >
+                                {checkout.cardEnabled && (
+                                    <RadioTile
+                                        checked={payment === 'card'}
+                                        onSelect={() => setPayment('card')}
+                                        title="Card, Apple Pay or Google Pay"
+                                    >
+                                        You’ll pay securely on the next step.
+                                        Card details go straight to Stripe.
+                                    </RadioTile>
+                                )}
+                                <RadioTile
+                                    checked={payment === 'cash'}
+                                    onSelect={() => setPayment('cash')}
+                                    title={
+                                        delivery
+                                            ? 'Cash on delivery'
+                                            : 'Pay at pickup'
+                                    }
+                                >
+                                    {delivery
+                                        ? `Pay the rider when your food arrives. They carry change for up to ${money(checkout.cashLimit)}.`
+                                        : 'Pay at the counter when you collect.'}
+                                </RadioTile>
+                            </div>
+                            {cashTooBig && (
+                                <p className="rounded-2xl bg-[#FBE3D6] px-4 py-3 text-sm text-[#7A1F15]">
+                                    Cash on delivery is for orders up to{' '}
+                                    {money(checkout.cashLimit)}.{' '}
+                                    {checkout.cardEnabled
+                                        ? 'Please pay by card.'
+                                        : 'Please choose pickup.'}
+                                </p>
+                            )}
+                            {errors.payment_method && (
+                                <span
+                                    role="alert"
+                                    className="text-[13px] font-bold text-ember-danger"
+                                >
+                                    {errors.payment_method}
+                                </span>
+                            )}
+                        </Section>
+
+                        {delivery && (
+                            <section
+                                aria-labelledby="tip"
+                                className="flex flex-col gap-3.5 rounded-3xl border border-ember-line bg-white p-6 md:p-7"
+                            >
+                                <h2
+                                    id="tip"
+                                    className="font-display text-[22px] font-semibold"
+                                >
+                                    Tip your rider
+                                </h2>
+                                <p className="text-sm text-ember-text">
+                                    100% of your tip goes to the rider.
+                                </p>
+                                <div
+                                    role="group"
+                                    aria-label="Tip amount"
+                                    className="grid grid-cols-4 gap-2.5"
+                                >
+                                    {checkout.tipPercentages.map((p) => (
+                                        <button
+                                            key={p}
+                                            type="button"
+                                            aria-pressed={tip === p}
+                                            onClick={() => setTip(p)}
+                                            className={cn(
+                                                'flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-2xl border-[1.5px]',
+                                                tip === p
+                                                    ? 'border-ember-charcoal bg-ember-charcoal text-ember-cream'
+                                                    : 'border-[#DCCFBD] bg-white',
+                                            )}
+                                        >
+                                            <span className="text-base font-bold">
+                                                {p === 0 ? 'No tip' : `${p}%`}
+                                            </span>
+                                            {p > 0 && quote && (
+                                                <span className="text-xs opacity-85">
+                                                    {money(
+                                                        (quote.subtotal * p) /
+                                                            100,
+                                                    )}
+                                                </span>
+                                            )}
+                                        </button>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
+                    </div>
+
+                    {/* Summary */}
+                    <aside
+                        aria-label="Order summary"
+                        className="w-full lg:sticky lg:top-6 lg:w-[400px] lg:shrink-0"
+                    >
+                        <div className="flex flex-col gap-[18px] rounded-[28px] border border-ember-line bg-white p-6 md:p-7">
+                            <div className="flex items-center justify-between">
+                                <h2 className="font-display text-[26px] font-semibold">
+                                    Your order
+                                </h2>
+                                <Link
+                                    href={menu()}
+                                    className="text-sm font-bold text-ember-link"
+                                >
+                                    Add items
+                                </Link>
+                            </div>
+
+                            <ul className="flex flex-col gap-3.5">
+                                {cart.lines.map((line, i) => {
+                                    const priced = quote?.items.find(
+                                        (it) => it.index === i,
+                                    );
+                                    const problem = lineError(i);
+
+                                    return (
+                                        <li
+                                            key={line.key}
+                                            className="flex gap-3 border-b border-[#F0E6D8] pb-3.5"
+                                        >
+                                            {line.image ? (
+                                                <img
+                                                    src={line.image}
+                                                    alt=""
+                                                    className="size-[60px] shrink-0 rounded-[14px] object-cover"
+                                                />
+                                            ) : (
+                                                <div
+                                                    aria-hidden="true"
+                                                    className="flex size-[60px] shrink-0 items-center justify-center rounded-[14px] bg-ember-sand"
+                                                >
+                                                    <AppLogoIcon className="size-6 text-ember-link" />
+                                                </div>
+                                            )}
+                                            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                                <div className="flex justify-between gap-2 text-[15px] font-bold">
+                                                    <span>{line.name}</span>
+                                                    <span>
+                                                        {money(
+                                                            priced?.lineTotal ??
+                                                                line.unit *
+                                                                    line.qty,
+                                                        )}
+                                                    </span>
+                                                </div>
+                                                {line.detail && (
+                                                    <span className="text-xs leading-[1.45] text-ember-caption">
+                                                        {line.detail}
+                                                    </span>
+                                                )}
+                                                {problem && (
+                                                    <span
+                                                        role="alert"
+                                                        className="text-xs font-bold text-ember-danger"
+                                                    >
+                                                        {problem}
+                                                    </span>
+                                                )}
+                                                <div className="mt-1 flex items-center justify-between">
+                                                    <div className="flex items-center gap-0.5 rounded-full border border-[#DCCFBD] p-0.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                cart.changeQty(
+                                                                    line.key,
+                                                                    -1,
+                                                                )
+                                                            }
+                                                            aria-label={`Remove one ${line.name}`}
+                                                            className="flex size-8 cursor-pointer items-center justify-center rounded-full bg-ember-cream"
+                                                        >
+                                                            <Minus
+                                                                className="size-3"
+                                                                strokeWidth={3}
+                                                                aria-hidden="true"
+                                                            />
+                                                        </button>
+                                                        <span className="min-w-[22px] text-center text-sm font-bold">
+                                                            {line.qty}
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                cart.changeQty(
+                                                                    line.key,
+                                                                    1,
+                                                                )
+                                                            }
+                                                            aria-label={`Add one more ${line.name}`}
+                                                            className="flex size-8 cursor-pointer items-center justify-center rounded-full bg-ember-charcoal text-ember-cream"
+                                                        >
+                                                            <Plus
+                                                                className="size-3"
+                                                                strokeWidth={3}
+                                                                aria-hidden="true"
+                                                            />
+                                                        </button>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            cart.changeQty(
+                                                                line.key,
+                                                                -line.qty,
+                                                            )
+                                                        }
+                                                        className="min-h-8 cursor-pointer px-1 text-[13px] font-bold text-[#8F3212]"
+                                                    >
+                                                        Remove
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+
+                            <div className="relative flex flex-col gap-2">
+                                {celebration > 0 && quote?.promo && (
+                                    <PromoCelebration
+                                        key={celebration}
+                                        saved={money(quote.discount)}
+                                    />
+                                )}
+                                {quote?.promo ? (
+                                    <div className="flex items-center justify-between rounded-[14px] bg-[#E3F0D8] px-3.5 py-3 text-sm text-ember-success">
+                                        <span>
+                                            <strong>{quote.promo.code}</strong>{' '}
+                                            applied · {quote.promo.summary}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setAppliedPromo(null);
+                                                setPromoInput('');
+                                                setCelebration(0);
+                                            }}
+                                            className="min-h-8 cursor-pointer font-bold"
+                                        >
+                                            Remove
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <label
+                                            className="flex flex-col gap-1.5 text-sm font-medium"
+                                            htmlFor="promo"
+                                        >
+                                            Promo code
+                                        </label>
+                                        <form
+                                            className="flex gap-2"
+                                            onSubmit={(e) => {
+                                                e.preventDefault();
+                                                applyPromo();
+                                            }}
+                                        >
+                                            <input
+                                                id="promo"
+                                                value={promoInput}
+                                                onChange={(e) => {
+                                                    setPromoInput(
+                                                        e.target.value,
+                                                    );
+                                                    setPromoError(null);
+                                                }}
+                                                placeholder="EMBER10"
+                                                aria-invalid={
+                                                    !!(
+                                                        promoError ||
+                                                        errors.promo_code
+                                                    )
+                                                }
+                                                className="h-12 min-w-0 flex-1 rounded-[14px] border-[1.5px] border-[#D9CCB9] bg-white px-3.5 text-[15px] uppercase placeholder:normal-case"
+                                            />
+                                            <button
+                                                type="submit"
+                                                disabled={
+                                                    !promoInput.trim() ||
+                                                    appliedPromo !== null
+                                                }
+                                                className="h-12 cursor-pointer rounded-[14px] border-[1.5px] border-ember-charcoal px-[18px] font-bold disabled:cursor-default disabled:opacity-50"
+                                            >
+                                                {appliedPromo
+                                                    ? 'Checking…'
+                                                    : 'Apply'}
+                                            </button>
+                                        </form>
+                                        {(promoError || errors.promo_code) && (
+                                            <span
+                                                role="alert"
+                                                className="text-[13px] text-ember-danger"
+                                            >
+                                                {promoError ??
+                                                    errors.promo_code}
+                                            </span>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+
+                            <dl className="flex flex-col gap-2 border-t border-dashed border-[#DCCFBD] pt-4 text-[15px] text-ember-text">
+                                <SummaryRow
+                                    label={`Subtotal · ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}
+                                    value={quote ? money(quote.subtotal) : '…'}
+                                />
+                                {quote && quote.discount > 0 && (
+                                    <SummaryRow
+                                        label="Promo discount"
+                                        value={`−${money(quote.discount)}`}
+                                        className="text-ember-success"
+                                    />
+                                )}
+                                {delivery && (
+                                    <SummaryRow
+                                        label="Delivery"
+                                        value={
+                                            quote
+                                                ? quote.deliveryFee > 0
+                                                    ? money(quote.deliveryFee)
+                                                    : 'Free'
+                                                : '…'
+                                        }
+                                    />
+                                )}
+                                <SummaryRow
+                                    label="Service fee"
+                                    value={
+                                        quote ? money(quote.serviceFee) : '…'
+                                    }
+                                />
+                                <SummaryRow
+                                    label="Tax"
+                                    value={quote ? money(quote.tax) : '…'}
+                                />
+                                {delivery && (
+                                    <SummaryRow
+                                        label={`Rider tip (${quote?.tipPercent ?? tip}%)`}
+                                        value={quote ? money(quote.tip) : '…'}
+                                    />
+                                )}
+                                <div className="mt-2 flex items-baseline justify-between text-ember-charcoal">
+                                    <dt className="text-lg font-bold">Total</dt>
+                                    <dd className="font-display text-[30px] font-semibold">
+                                        {quote ? money(quote.total) : '…'}
+                                    </dd>
+                                </div>
+                            </dl>
+
+                            {quoteFailed && (
+                                <p
+                                    role="alert"
+                                    className="rounded-[14px] bg-[#FBE3D6] px-3.5 py-3 text-sm font-bold text-[#7A1F15]"
+                                >
+                                    We couldn’t update your total. Check your
+                                    connection and try again.
+                                </p>
+                            )}
+                            {(errorList.length > 0 || blockingCount > 0) && (
+                                <div
+                                    role="alert"
+                                    className="rounded-[14px] bg-[#FBE3D6] px-3.5 py-3 text-sm font-bold text-[#7A1F15]"
+                                >
+                                    {blockingCount > 0
+                                        ? `${blockingCount} ${blockingCount === 1 ? 'item needs' : 'items need'} your attention before you can order.`
+                                        : 'Please fix the highlighted details above.'}
+                                </div>
+                            )}
+                            <button
+                                type="button"
+                                onClick={placeOrder}
+                                disabled={
+                                    processing || !quote || blockingCount > 0
+                                }
+                                className="h-[60px] cursor-pointer rounded-full bg-ember-flame text-[17px] font-bold text-ember-charcoal disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {processing
+                                    ? 'Placing your order…'
+                                    : payment === 'card'
+                                      ? `Continue to payment · ${quote ? money(quote.total) : ''}`
+                                      : `Place order · ${quote ? money(quote.total) : ''}`}
+                            </button>
+                            <span className="text-center text-xs text-ember-caption">
+                                By placing your order you agree to our terms and
+                                refund policy.
+                            </span>
+                        </div>
+                    </aside>
+                </div>
+            </main>
+        </>
+    );
+}
+
+function Section({
+    step,
+    title,
+    children,
+}: {
+    step: number;
+    title: string;
+    children: ReactNode;
+}) {
+    const id = `step-${step}`;
+
+    return (
+        <section
+            aria-labelledby={id}
+            className="flex flex-col gap-[18px] rounded-3xl border border-ember-line bg-white p-6 md:p-7"
+        >
+            <h2
+                id={id}
+                className="flex items-center gap-3 font-display text-2xl font-semibold"
+            >
+                <span className="flex size-8 items-center justify-center rounded-full bg-ember-charcoal font-sans text-[15px] text-ember-gold">
+                    {step}
+                </span>
+                {title}
+            </h2>
+            {children}
+        </section>
+    );
+}
+
+function RadioTile({
+    checked,
+    onSelect,
+    title,
+    children,
+    disabled = false,
+}: {
+    checked: boolean;
+    onSelect: () => void;
+    title: string;
+    children: ReactNode;
+    disabled?: boolean;
+}) {
+    return (
+        <button
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            disabled={disabled}
+            onClick={onSelect}
+            className={cn(
+                'flex cursor-pointer items-start gap-3.5 rounded-[18px] border-[1.5px] p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                checked
+                    ? 'border-ember-flame bg-[#FFF4EC]'
+                    : 'border-[#E4D8C6] bg-white hover:border-ember-charcoal',
+            )}
+        >
+            <span
+                aria-hidden="true"
+                className={cn(
+                    'mt-0.5 size-5 shrink-0 rounded-full border-2',
+                    checked
+                        ? 'border-ember-flame bg-ember-flame shadow-[inset_0_0_0_3px_#fff]'
+                        : 'border-[#CDBFAB]',
+                )}
+            />
+            <span className="flex min-w-0 flex-col gap-1">
+                <span className="text-[17px] font-bold">{title}</span>
+                <span className="text-[13px] text-ember-text">{children}</span>
+            </span>
+        </button>
+    );
+}
+
+function Field({
+    label,
+    error,
+    className,
+    children,
+}: {
+    label: string;
+    error?: string;
+    className?: string;
+    children: ReactNode;
+}) {
+    return (
+        <label
+            className={cn(
+                'flex flex-col gap-1.5 text-sm font-medium',
+                className,
+            )}
+        >
+            {label}
+            {children}
+            {error && (
+                <span className="text-[13px] font-medium text-ember-danger">
+                    {error}
+                </span>
+            )}
+        </label>
+    );
+}
+
+function SummaryRow({
+    label,
+    value,
+    className,
+}: {
+    label: string;
+    value: string;
+    className?: string;
+}) {
+    return (
+        <div className={cn('flex justify-between', className)}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+        </div>
+    );
+}
+
+function inputClass(invalid: boolean): string {
+    return cn(
+        'h-12 rounded-[14px] border-[1.5px] bg-white px-3.5 text-base',
+        invalid ? 'border-ember-danger' : 'border-[#D9CCB9]',
+    );
+}

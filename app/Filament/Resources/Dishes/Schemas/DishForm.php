@@ -14,6 +14,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
@@ -108,6 +109,9 @@ class DishForm
                         CheckboxList::make('tags')
                             ->label('Badges')
                             ->options(DishTag::options()),
+                        Toggle::make('is_special')
+                            ->label('Chef’s special')
+                            ->helperText('Featured at the top of the menu. Turning this on replaces the current special.'),
                     ]),
 
                     Section::make('Availability')

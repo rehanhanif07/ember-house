@@ -29,6 +29,11 @@ class MenuSeeder extends Seeder
         DB::transaction(function () use ($data) {
             $groupIds = $this->seedOptionGroups($data['option_groups']);
             $this->seedCategories($data['categories'], $groupIds);
+
+            // Feature the ribs as chef's special, unless the team already picked one.
+            if (! Dish::query()->where('is_special', true)->exists()) {
+                Dish::query()->where('slug', 'signature-bbq-ribs')->update(['is_special' => true]);
+            }
         });
     }
 

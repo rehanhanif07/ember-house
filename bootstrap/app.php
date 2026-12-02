@@ -18,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Signed-out visitors of staff screens sign in on the team (admin) login, which brings
+        // them back to the screen they wanted. Everyone else uses the customer sign-in.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('staff', 'staff/*') ? '/admin/login' : route('login'));
+
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,

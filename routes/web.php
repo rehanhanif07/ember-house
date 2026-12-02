@@ -1,11 +1,75 @@
 <?php
 
+use App\Http\Controllers\Account\AccountController;
+use App\Http\Controllers\Account\AddressController;
+use App\Http\Controllers\Account\CancelOrderController;
+use App\Http\Controllers\Account\ProfileController as AccountProfileController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\FavouriteController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MenuController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ReservationController;
+use App\Http\Controllers\Staff\KitchenController;
+use App\Http\Controllers\Staff\OrdersBoardController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', HomeController::class)->name('home');
+
+Route::get('menu', MenuController::class)->name('menu');
+
+// Anyone can look at free tables; booking needs an account.
+Route::get('reservations', [ReservationController::class, 'create'])->name('reservations.create');
+Route::get('reservations/availability', [ReservationController::class, 'availability'])->middleware('throttle:120,1')->name('reservations.availability');
+
+Route::middleware('auth')->group(function () {
+    Route::post('favourites/{dish:slug}', [FavouriteController::class, 'store'])->name('favourites.store');
+    Route::delete('favourites/{dish:slug}', [FavouriteController::class, 'destroy'])->name('favourites.destroy');
+
+    // Ordering needs an account: contact details come from it, so there is no guest checkout.
+    Route::get('checkout', [CheckoutController::class, 'show'])->name('checkout');
+    Route::post('checkout/quote', [CheckoutController::class, 'quote'])->middleware('throttle:90,1')->name('checkout.quote');
+    Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+
+    Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::get('orders/{order}/pay', [OrderController::class, 'pay'])->name('orders.pay');
+    Route::get('orders/{order}/paid', [OrderController::class, 'paymentReturn'])->name('orders.payment-return');
+
+    Route::post('orders/{order}/cancel', CancelOrderController::class)->name('orders.cancel');
+    Route::post('orders/{order}/rating', [OrderController::class, 'rate'])->name('orders.rate');
+
+    Route::get('account', AccountController::class)->name('account');
+    Route::patch('account/profile', [AccountProfileController::class, 'update'])->name('account.profile.update');
+    Route::post('account/addresses', [AddressController::class, 'store'])->name('account.addresses.store');
+    Route::post('account/addresses/{address}/default', [AddressController::class, 'makeDefault'])->name('account.addresses.default');
+    Route::delete('account/addresses/{address}', [AddressController::class, 'destroy'])->name('account.addresses.destroy');
+
+    Route::post('reservations', [ReservationController::class, 'store'])->middleware('throttle:10,1')->name('reservations.store');
+    Route::get('reservations/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
+    Route::post('reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
+    Route::get('reservations/{reservation}/card', [ReservationController::class, 'card'])->name('reservations.card');
+    Route::get('reservations/{reservation}/card/done', [ReservationController::class, 'cardReturn'])->name('reservations.card-return');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+});
+
+// Staff screens. Kitchen access: Owner, Manager, Staff and Kitchen roles.
+Route::middleware(['auth', 'can:kitchen.view'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('kitchen', KitchenController::class)->name('kitchen');
+    Route::post('kitchen/{order}/start', [KitchenController::class, 'start'])->name('kitchen.start');
+    Route::post('kitchen/{order}/bump', [KitchenController::class, 'bump'])->name('kitchen.bump');
+});
+
+// Orders board. Owner, Manager and Staff.
+Route::middleware(['auth', 'can:orders.manage'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('orders', OrdersBoardController::class)->name('orders');
+    Route::post('orders/{order}/accept', [OrdersBoardController::class, 'accept'])->name('orders.accept');
+    Route::post('orders/{order}/reject', [OrdersBoardController::class, 'reject'])->name('orders.reject');
+    Route::post('orders/{order}/ready', [OrdersBoardController::class, 'ready'])->name('orders.ready');
+    Route::post('orders/{order}/rider', [OrdersBoardController::class, 'assignRider'])->name('orders.rider');
+    Route::post('orders/{order}/complete', [OrdersBoardController::class, 'complete'])->name('orders.complete');
 });
 
 require __DIR__.'/settings.php';

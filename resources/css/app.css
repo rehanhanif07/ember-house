@@ -9,9 +9,8 @@
 
 @theme {
     --font-sans:
-        'DM Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'DM Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -163,5 +162,64 @@
     h2,
     h3 {
         @apply font-display;
+    }
+}
+
+/* Promo code applied: a short burst of confetti and a "You saved" badge. */
+@keyframes eh-confetti {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0deg) scale(0.5);
+    }
+    55% {
+        opacity: 1;
+        transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 150px))
+            rotate(calc(var(--rot) * 1.7)) scale(0.9);
+    }
+}
+
+@keyframes eh-badge {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, 10px) scale(0.6);
+    }
+    12% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1.08);
+    }
+    20% {
+        transform: translate(-50%, 0) scale(1);
+    }
+    80% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -10px) scale(0.96);
+    }
+}
+
+.eh-confetti {
+    animation: eh-confetti 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.eh-badge {
+    animation: eh-badge 2.4s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .eh-confetti {
+        display: none;
+    }
+
+    .eh-badge {
+        animation: none;
+        opacity: 1;
+        transform: translate(-50%, 0);
     }
 }

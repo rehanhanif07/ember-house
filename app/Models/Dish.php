@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\Storage;
  */
 #[Fillable([
     'category_id', 'name', 'slug', 'description', 'price', 'compare_at_price', 'image_path', 'prep_minutes', 'calories',
-    'status', 'tags', 'allergens', 'allergen_note', 'available_from', 'available_until', 'available_days',
+    'status', 'is_special', 'tags', 'allergens', 'allergen_note', 'available_from', 'available_until', 'available_days',
     'availability_label', 'position',
 ])]
 class Dish extends Model
@@ -54,12 +54,23 @@ class Dish extends Model
     /** @use HasFactory<DishFactory> */
     use HasFactory, HasSlug, SoftDeletes;
 
+    /** Only one dish is the chef's special at a time. */
+    protected static function booted(): void
+    {
+        static::saved(function (Dish $dish) {
+            if ($dish->is_special && $dish->wasChanged('is_special')) {
+                static::query()->whereKeyNot($dish->getKey())->where('is_special', true)->update(['is_special' => false]);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
             'price' => 'decimal:2',
             'compare_at_price' => 'decimal:2',
             'status' => DishStatus::class,
+            'is_special' => 'boolean',
             'tags' => AsEnumCollection::of(DishTag::class),
             'allergens' => AsEnumCollection::of(Allergen::class),
             'available_days' => 'array',

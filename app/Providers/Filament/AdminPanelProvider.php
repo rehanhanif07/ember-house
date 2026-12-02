@@ -2,14 +2,17 @@
 
 namespace App\Providers\Filament;
 
+use App\Enums\Ability;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -38,6 +41,20 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->font('DM Sans')
             ->darkMode(false)
+            ->navigationItems([
+                NavigationItem::make('Orders board')
+                    ->url('/staff/orders')
+                    ->icon(Heroicon::OutlinedRectangleGroup)
+                    ->group('Floor')
+                    ->sort(-3)
+                    ->visible(fn () => auth()->user()?->can(Ability::OrdersManage->value) ?? false),
+                NavigationItem::make('Kitchen display')
+                    ->url('/staff/kitchen')
+                    ->icon(Heroicon::OutlinedFire)
+                    ->group('Floor')
+                    ->sort(-2)
+                    ->visible(fn () => auth()->user()?->can(Ability::KitchenView->value) ?? false),
+            ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

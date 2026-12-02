@@ -27,13 +27,29 @@ class RegistrationTest extends TestCase
     public function test_new_users_can_register()
     {
         $response = $this->post(route('register.store'), [
-            'name' => 'Test User',
+            'first_name' => 'Test',
+            'last_name' => 'User',
+            'phone' => '(555) 010-2030',
             'email' => 'test@example.com',
             'password' => 'password',
-            'password_confirmation' => 'password',
+            'terms' => '1',
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect('/menu');
+        $this->assertDatabaseHas('users', ['name' => 'Test User', 'phone' => '(555) 010-2030']);
+    }
+
+    public function test_new_users_must_accept_the_terms()
+    {
+        $this->post(route('register.store'), [
+            'first_name' => 'Test',
+            'last_name' => 'User',
+            'phone' => '(555) 010-2030',
+            'email' => 'test@example.com',
+            'password' => 'password',
+        ])->assertSessionHasErrors('terms');
+
+        $this->assertGuest();
     }
 }
