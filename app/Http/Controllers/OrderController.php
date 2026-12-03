@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderRefund;
 use App\Orders\OrderTracking;
 use App\Support\Payments;
 use Illuminate\Http\RedirectResponse;
@@ -22,9 +23,10 @@ class OrderController extends Controller
 
         $order->load('items');
         $tz = config('ember.timezone');
-        $cancelCutOff = now()->addHours((int) config('ember.reservations.free_cancel_hours'));
+        $cancelCutOff = now()->addHours((int) config('ember.ordering.free_cancel_hours'));
 
         return Inertia::render('orders/show', [
+            'emailedTo' => $order->confirmation_sent_at ? $order->contact_email : null,
             'justPlaced' => (bool) $request->session()->get('placed'),
             'tracking' => $tracking->for($order),
             'order' => [
@@ -56,6 +58,10 @@ class OrderController extends Controller
                 'subtotal' => (float) $order->subtotal,
                 'discount' => (float) $order->discount,
                 'promoCode' => $order->promo_code,
+                'refunded' => (float) $order->refunds()->where('status', OrderRefund::DONE)->sum('amount'),
+                'canReport' => $order->user_id === $request->user()->id && $order->status !== OrderStatus::AwaitingPayment,
+                'rewardName' => $order->reward_name,
+                'rewardValue' => (float) $order->reward_value,
                 'deliveryFee' => (float) $order->delivery_fee,
                 'serviceFee' => (float) $order->service_fee,
                 'tax' => (float) $order->tax,

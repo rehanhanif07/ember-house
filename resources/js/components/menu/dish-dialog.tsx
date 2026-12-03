@@ -214,6 +214,16 @@ function DishDialogBody({
                             {dish.description}
                         </p>
                     )}
+                    {dish.included.length > 0 && (
+                        <div className="flex flex-col gap-1.5 text-[15px]">
+                            <span className="font-bold">In this deal</span>
+                            <ul className="flex flex-col gap-1 text-ember-text">
+                                {dish.included.map((item) => (
+                                    <li key={item}>{item}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     <div className="mt-auto flex flex-col gap-1.5 rounded-2xl bg-ember-cream px-4 py-3.5 text-[13px] text-ember-text">
                         <span className="font-bold text-ember-charcoal">
                             Allergens

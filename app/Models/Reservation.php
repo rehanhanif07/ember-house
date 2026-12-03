@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string $contact_name
  * @property string $contact_phone
  * @property string $contact_email
- * @property string $card_hold none|pending|held
+ * @property string $card_hold none|pending|held|released
  * @property string|null $stripe_setup_intent
  * @property string|null $stripe_payment_method
  * @property string|null $card_label
@@ -84,10 +84,42 @@ class Reservation extends Model
         return CarbonImmutable::parse($this->starts_at)->setTimezone(config('ember.timezone'));
     }
 
+    /**
+     * Move the booking one step on. Returns false when that step isn't allowed from
+     * here, for example because another tablet already moved it.
+     */
+    public function moveTo(ReservationStatus $status): bool
+    {
+        $allowed = match ($this->status) {
+            ReservationStatus::Confirmed => [ReservationStatus::Arrived, ReservationStatus::Seated, ReservationStatus::NoShow],
+            ReservationStatus::Arrived => [ReservationStatus::Seated],
+            ReservationStatus::Seated => [ReservationStatus::Completed],
+            default => [],
+        };
+
+        if (! in_array($status, $allowed, true) || ($status === ReservationStatus::NoShow && $this->starts_at->isFuture())) {
+            return false;
+        }
+
+        $this->status = $status;
+
+        if ($status === ReservationStatus::Seated) {
+            $this->seated_at = now();
+        }
+
+        return $this->save();
+    }
+
     public function isUpcoming(): bool
     {
         return in_array($this->status, [ReservationStatus::Confirmed, ReservationStatus::AwaitingCard], true)
             && $this->starts_at->isFuture();
+    }
+
+    /** Not finished, missed or cancelled yet. */
+    public function isActive(): bool
+    {
+        return in_array($this->status, [ReservationStatus::Confirmed, ReservationStatus::Arrived, ReservationStatus::Seated], true);
     }
 
     /** Guests can cancel any time before the table; a card hold is released either way. */

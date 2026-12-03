@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Operations\Operations;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,6 +42,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // For the site footer.
+            'openingHours' => fn () => app(Operations::class)->week(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

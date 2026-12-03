@@ -1,6 +1,8 @@
-import { Head, router, usePoll } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
+import { useLiveReload } from '@/hooks/use-live-reload';
 import { StaffShell } from '@/components/staff/staff-shell';
+import type { StaffToday } from '@/components/staff/staff-shell';
 import { cn } from '@/lib/utils';
 import { bump, start } from '@/routes/staff/kitchen';
 
@@ -19,7 +21,7 @@ type Props = {
     serverNow: string;
     tickets: (Ticket & { since: string | null })[];
     upNext: (Ticket & { due: string; waitingSince: string | null })[];
-    today: { date: string; completed: number; revenue: number };
+    today: StaffToday;
     canManageOrders: boolean;
 };
 
@@ -32,8 +34,9 @@ export default function Kitchen({
     today,
     canManageOrders,
 }: Props) {
-    // New orders and bumps from other screens show up within 10 seconds.
-    usePoll(10000, { only: ['serverNow', 'tickets', 'upNext', 'today'] });
+    useLiveReload('orders', ['serverNow', 'tickets', 'upNext', 'today'], {
+        fallbackMs: 10000,
+    });
 
     const now = useNow(serverNow);
     const [struck, setStruck] = useStruck(tickets.map((t) => t.number));
@@ -83,7 +86,6 @@ export default function Kitchen({
 
     return (
         <>
-            <Head title="Kitchen" />
             <StaffShell
                 canManageOrders={canManageOrders}
                 current="kitchen"

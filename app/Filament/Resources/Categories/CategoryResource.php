@@ -18,7 +18,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class CategoryResource extends Resource
 {
@@ -26,9 +25,9 @@ class CategoryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSquares2x2;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Menu';
+    protected static ?int $navigationSort = 1;
 
-    protected static ?int $navigationSort = 2;
+    protected static ?string $navigationParentItem = 'Menu';
 
     protected static ?string $recordTitleAttribute = 'name';
 

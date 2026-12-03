@@ -10,8 +10,9 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Creates the five team roles and their permissions. Safe to run again:
- * it brings existing roles back in line with the defaults in App\Enums\Ability.
+ * Creates the five team roles and their permissions. Safe to run again: defaults are
+ * only given to roles and permissions that didn't exist yet, so changes made in
+ * Admin → Roles & permissions are kept. Owner always gets everything.
  */
 class RolesAndPermissionsSeeder extends Seeder
 {
@@ -19,19 +20,20 @@ class RolesAndPermissionsSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
+        $newAbilities = [];
+
         foreach (Ability::cases() as $ability) {
-            Permission::findOrCreate($ability->value, 'web');
+            if (Permission::findOrCreate($ability->value, 'web')->wasRecentlyCreated) {
+                $newAbilities[] = $ability;
+            }
         }
 
         foreach (StaffRole::cases() as $staffRole) {
             $role = Role::findOrCreate($staffRole->value, 'web');
+            $candidates = $role->wasRecentlyCreated || $staffRole === StaffRole::Owner ? Ability::cases() : $newAbilities;
+            $defaults = array_filter($candidates, fn (Ability $ability) => in_array($staffRole, $ability->defaultRoles(), true));
 
-            $abilities = array_filter(
-                Ability::cases(),
-                fn (Ability $ability) => in_array($staffRole, $ability->defaultRoles(), true),
-            );
-
-            $role->syncPermissions(array_map(fn (Ability $ability) => $ability->value, $abilities));
+            $role->givePermissionTo(array_values(array_map(fn (Ability $ability) => $ability->value, $defaults)));
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

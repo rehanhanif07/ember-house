@@ -15,6 +15,10 @@ export type Dish = {
     image: string | null;
     prepMinutes: number | null;
     soldOut: boolean;
+    /** False for deals shown only on the home page. */
+    listed: boolean;
+    /** What a deal contains, like "1× Ribs". */
+    included: string[];
     tags: string[];
     allergens: string[];
     allergenNote: string | null;
@@ -55,9 +59,9 @@ export type OptionGroup = {
 export type Ordering = {
     today: string;
     nowMinutes: number;
-    opens: string;
-    lastOrder: string;
-    slotMinutes: number;
+    /** First and last order time per day from today, in minutes. Null: no ordering that day. */
+    days: ({ opens: number; last: number } | null)[];
+    slots: { delivery: number; pickup: number };
     scheduleDays: number;
     scheduleLeadMinutes: number;
     asapLeadMinutes: number;
@@ -65,6 +69,11 @@ export type Ordering = {
     freeDeliveryOver: number;
     deliveryEta: string;
     pickupEta: string;
+    /** The team has paused online ordering. */
+    paused: boolean;
+    windowMinutes: number;
+    /** Full or paused window starts, one list per day from today. */
+    closedWindows: number[][];
 };
 
 /** When the customer wants their food: null = as soon as possible. */
@@ -91,7 +100,7 @@ export function toMinutes(time: string): number {
 export function formatMinutes(minutes: number): string {
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
-    const suffix = h >= 12 ? 'pm' : 'am';
+    const suffix = h % 24 >= 12 ? 'pm' : 'am';
 
     return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${suffix}`;
 }
@@ -138,7 +147,7 @@ export function orderContext(
     return {
         weekday: isoWeekday(dateFor(ordering.today, 0)),
         minutes: Math.max(
-            toMinutes(ordering.opens),
+            ordering.days[0]?.opens ?? 0,
             ordering.nowMinutes + ordering.asapLeadMinutes,
         ),
     };
@@ -162,28 +171,59 @@ export function inWindow(
     return at.minutes >= start && at.minutes < end;
 }
 
-/** Is the kitchen taking ASAP orders right now? */
-export function isOpenNow(ordering: Ordering): boolean {
+/** Matches OrderTiming::ASAP_GRACE_MINUTES on the server. */
+const ASAP_GRACE_MINUTES = 15;
+
+/** Why ASAP orders can't be placed right now, or null when they can. */
+export function asapBlocked(ordering: Ordering): string | null {
+    const today = ordering.days[0];
+
+    if (!today) {
+        return 'We’re not taking orders today. Pick another day to order ahead.';
+    }
+
+    if (ordering.nowMinutes < today.opens) {
+        return `We open at ${formatMinutes(today.opens)}. Pick a time to order ahead.`;
+    }
+
     const earliest = ordering.nowMinutes + ordering.asapLeadMinutes;
 
-    return earliest <= toMinutes(ordering.lastOrder) + ordering.slotMinutes;
+    return earliest > today.last + ASAP_GRACE_MINUTES
+        ? 'We’ve stopped taking orders for today. Pick a time to order ahead.'
+        : null;
 }
 
 /** Time slots customers can schedule for on a given day. */
-export function slotsFor(ordering: Ordering, dayOffset: number): number[] {
-    const step = ordering.slotMinutes;
-    const opens = toMinutes(ordering.opens);
-    const last = toMinutes(ordering.lastOrder);
-    const earliest =
-        dayOffset === 0
-            ? Math.ceil(
-                  (ordering.nowMinutes + ordering.scheduleLeadMinutes) / step,
-              ) * step
-            : opens;
+export function slotsFor(
+    ordering: Ordering,
+    dayOffset: number,
+    mode: 'delivery' | 'pickup',
+): number[] {
+    const hours = ordering.days[dayOffset];
+
+    if (!hours) {
+        return [];
+    }
+
+    const step = ordering.slots[mode];
+    // Today's slots also need enough notice. Notice can run past midnight too.
+    const earliest = Math.max(
+        hours.opens,
+        ordering.nowMinutes + ordering.scheduleLeadMinutes - dayOffset * 1440,
+    );
     const slots: number[] = [];
 
-    for (let m = Math.max(opens, earliest); m <= last; m += step) {
-        slots.push(m);
+    for (
+        let m = Math.ceil(earliest / step) * step;
+        m <= hours.last;
+        m += step
+    ) {
+        const window =
+            Math.floor(m / ordering.windowMinutes) * ordering.windowMinutes;
+
+        if (!ordering.closedWindows[dayOffset]?.includes(window)) {
+            slots.push(m);
+        }
     }
 
     return slots;

@@ -1,8 +1,10 @@
-import { Head, router, usePage, usePoll } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useLiveReload } from '@/hooks/use-live-reload';
 import { StaffShell } from '@/components/staff/staff-shell';
+import type { StaffToday } from '@/components/staff/staff-shell';
 import { money } from '@/lib/menu';
 import { cn } from '@/lib/utils';
 import {
@@ -48,7 +50,8 @@ type Props = {
     riders: Rider[];
     prepChoices: number[];
     rejectReasons: string[];
-    today: { date: string; completed: number; revenue: number };
+    today: StaffToday;
+    canAssignRiders: boolean;
 };
 
 const COLUMNS: { key: keyof Props['columns']; label: string; dot: string }[] = [
@@ -67,9 +70,11 @@ export default function OrdersBoard({
     prepChoices,
     rejectReasons,
     today,
+    canAssignRiders,
 }: Props) {
-    // New orders and changes from the kitchen screen appear within 10 seconds.
-    usePoll(10000, { only: ['serverNow', 'columns', 'riders', 'today'] });
+    useLiveReload('orders', ['serverNow', 'columns', 'riders', 'today'], {
+        fallbackMs: 10000,
+    });
 
     const now = useNow(serverNow);
     const { errors } = usePage().props as { errors: Record<string, string> };
@@ -90,7 +95,6 @@ export default function OrdersBoard({
 
     return (
         <>
-            <Head title="Orders" />
             <StaffShell
                 current="orders"
                 title="Orders"
@@ -117,8 +121,8 @@ export default function OrdersBoard({
                     <span className="text-sm font-bold">Riders</span>
                     {riders.length === 0 ? (
                         <span className="text-sm text-ember-text">
-                            No riders yet. Give team members the Rider role to
-                            assign deliveries.
+                            No riders on shift. Switch them on in Menu &amp;
+                            slots.
                         </span>
                     ) : (
                         riders.map((r) => (
@@ -178,6 +182,7 @@ export default function OrdersBoard({
                                             now={now}
                                             busy={busy === card.number}
                                             riders={riders}
+                                            canAssign={canAssignRiders}
                                             prepChoices={prepChoices}
                                             rejectReasons={rejectReasons}
                                             onAccept={(m) =>
@@ -228,6 +233,7 @@ export default function OrdersBoard({
 }
 
 type CardProps = {
+    canAssign: boolean;
     card: Card;
     column: keyof Props['columns'];
     now: number;
@@ -243,6 +249,7 @@ type CardProps = {
 };
 
 function OrderCard({
+    canAssign,
     card,
     column,
     now,
@@ -436,13 +443,17 @@ function OrderCard({
                 )}
                 {riders.length === 0 && (
                     <span className="text-xs font-bold text-[#7A1F15]">
-                        No riders set up yet.
+                        No riders on shift. Switch them on in Menu &amp; slots.
                     </span>
                 )}
                 <Button kind="ghost" onClick={() => setPicking(false)}>
                     Cancel
                 </Button>
             </div>
+        ) : !canAssign ? (
+            <span className="text-[13px] text-ember-text">
+                Waiting for a rider to be assigned.
+            </span>
         ) : (
             <Button kind="dark" onClick={() => setPicking(true)}>
                 Assign rider

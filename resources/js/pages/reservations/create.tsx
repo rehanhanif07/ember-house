@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { getJson } from '@/lib/http';
 import { formatMinutes, money } from '@/lib/menu';
 import { cn } from '@/lib/utils';
-import { home } from '@/routes';
+import { contact as contactRoute, home } from '@/routes';
 import {
     availability as availabilityRoute,
     store,
@@ -24,7 +24,7 @@ type Sitting = {
     slots: {
         minutes: number;
         available: boolean;
-        reason: 'past' | 'full' | null;
+        reason: 'past' | 'full' | 'closed' | null;
     }[];
 };
 
@@ -34,6 +34,7 @@ type Props = {
     occasions: Option[];
     contact: { name: string; email: string; phone: string | null } | null;
     rules: {
+        online: boolean;
         maxParty: number;
         cardHoldFrom: number | null;
         feePerGuest: number;
@@ -70,7 +71,8 @@ export default function BookTable({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
 
-    const bigParty = party > rules.maxParty;
+    // Too big, or online booking is off: either way, they call.
+    const bigParty = !rules.online || party > rules.maxParty;
     const needsCard =
         !bigParty && rules.cardHoldFrom !== null && party >= rules.cardHoldFrom;
     const feeTotal = money(rules.feePerGuest * party);
@@ -187,11 +189,19 @@ export default function BookTable({
                 className="mx-auto flex max-w-[1240px] flex-col gap-8 px-5 pt-10 pb-28 md:px-8 lg:flex-row lg:items-start"
             >
                 <div className="flex min-w-0 flex-1 flex-col gap-[18px]">
-                    <Step n={1} title="How many guests?">
+                    <Step
+                        n={1}
+                        title={
+                            rules.online
+                                ? 'How many guests?'
+                                : 'Call us to book'
+                        }
+                    >
                         <div
                             role="group"
                             aria-label="Party size"
-                            className="grid grid-cols-5 gap-2 sm:grid-cols-9"
+                            hidden={!rules.online}
+                            className="grid grid-cols-5 gap-2 sm:grid-cols-9 [&[hidden]]:hidden"
                         >
                             {Array.from(
                                 { length: rules.maxParty + 1 },
@@ -216,11 +226,29 @@ export default function BookTable({
                         {bigParty && (
                             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FBEBD0] p-4">
                                 <span className="min-w-[200px] flex-1 text-sm leading-normal text-[#4A3A1E]">
-                                    <strong>
-                                        Groups of {rules.maxParty + 1} or more:
-                                    </strong>{' '}
-                                    we’ll plan a set menu or private room with
-                                    you. Give us a call.
+                                    {rules.online ? (
+                                        <>
+                                            <strong>
+                                                Groups of {rules.maxParty + 1}{' '}
+                                                or more:
+                                            </strong>{' '}
+                                            we’ll plan a set menu or private
+                                            room with you. Give us a call, or{' '}
+                                            <a
+                                                href={contactRoute.url({
+                                                    query: {
+                                                        topic: 'events',
+                                                    },
+                                                })}
+                                                className="font-bold underline"
+                                            >
+                                                send an enquiry
+                                            </a>
+                                            .
+                                        </>
+                                    ) : (
+                                        'Online booking is off right now. Give us a call and we’ll find you a table.'
+                                    )}
                                 </span>
                                 <a
                                     href={telHref(restaurant.phone)}
@@ -320,7 +348,7 @@ export default function BookTable({
                                                             minutes ===
                                                             slot.minutes
                                                         }
-                                                        aria-label={`${formatMinutes(slot.minutes)}${slot.reason === 'full' ? ', fully booked' : slot.reason === 'past' ? ', no longer available' : ''}`}
+                                                        aria-label={`${formatMinutes(slot.minutes)}${slot.reason === 'full' ? ', fully booked' : slot.reason === 'closed' ? ', closed' : slot.reason === 'past' ? ', no longer available' : ''}`}
                                                         onClick={() => {
                                                             setMinutes(
                                                                 slot.minutes,
@@ -596,7 +624,9 @@ export default function BookTable({
                                     label="Guests"
                                     value={
                                         bigParty
-                                            ? `${rules.maxParty + 1}+ guests`
+                                            ? rules.online
+                                                ? `${rules.maxParty + 1}+ guests`
+                                                : '—'
                                             : `${party} ${party === 1 ? 'guest' : 'guests'}`
                                     }
                                 />

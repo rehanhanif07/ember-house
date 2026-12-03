@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Operations\Operations;
+use App\Reservations\BookingRules;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One per request, so their settings are read once.
+        $this->app->scoped(Operations::class);
+        $this->app->scoped(BookingRules::class);
     }
 
     /**

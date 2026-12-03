@@ -28,6 +28,7 @@ class QuoteRequest extends FormRequest
             'scheduled_date' => ['nullable', 'date_format:Y-m-d', 'required_with:scheduled_minutes'],
             'scheduled_minutes' => ['nullable', 'integer', 'min:0', 'max:1439', 'required_with:scheduled_date'],
             'promo_code' => ['nullable', 'string', 'max:40'],
+            'reward' => ['nullable', 'string', 'max:20'],
             'tip_percent' => ['nullable', 'integer', Rule::in(config('ember.checkout.tip_percentages'))],
         ];
     }

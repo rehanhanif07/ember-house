@@ -7,6 +7,7 @@ use App\Checkout\OrderTiming;
 use App\Enums\OrderStatus;
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
+use App\Loyalty\EmberClub;
 use App\Models\Address;
 use App\Models\Dish;
 use App\Models\Order;
@@ -23,7 +24,7 @@ class AccountController extends Controller
 
     public const TABS = ['overview', 'orders', 'bookings', 'favorites', 'addresses', 'profile'];
 
-    public function __invoke(Request $request, CartPricer $pricer): Response
+    public function __invoke(Request $request, CartPricer $pricer, EmberClub $club): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -51,8 +52,10 @@ class AccountController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'memberSince' => $user->created_at?->format('Y'),
+                'birthday' => $user->birthday,
                 'emailVerified' => $user->email_verified_at !== null,
             ],
+            'club' => $club->card($user),
             'liveOrder' => ($live = $orders->first(fn (Order $o) => $isLive($o) && ! $isUpcoming($o))) ? $this->order($live, $tz) : null,
             'upcomingOrders' => $orders->filter($isUpcoming)->sortBy('scheduled_for')->values()->map(fn (Order $o) => $this->order($o, $tz)),
             'pastOrders' => $orders->reject($isUpcoming)->take(self::PAST_ORDERS)->values()->map(fn (Order $o) => [
@@ -81,7 +84,7 @@ class AccountController extends Controller
                 'instructions' => $a->instructions,
                 'isDefault' => $a->is_default,
             ]),
-            'freeCancelHours' => (int) config('ember.reservations.free_cancel_hours'),
+            'freeCancelHours' => (int) config('ember.ordering.free_cancel_hours'),
         ]);
     }
 
@@ -108,7 +111,7 @@ class AccountController extends Controller
             ]),
             'canCancel' => $order->scheduled_for !== null
                 && $order->status === OrderStatus::Received
-                && $order->scheduled_for->gt(now()->addHours((int) config('ember.reservations.free_cancel_hours'))),
+                && $order->scheduled_for->gt(now()->addHours((int) config('ember.ordering.free_cancel_hours'))),
         ];
     }
 
@@ -146,7 +149,7 @@ class AccountController extends Controller
             'image' => $item['image'],
             'unit' => $item['unitPrice'],
             'qty' => $item['quantity'],
-            'choiceIds' => collect($item['choices'])->pluck('id')->all(),
+            'choiceIds' => collect($item['choices'])->pluck('id')->filter()->values()->all(),
             'note' => $item['note'] ?? '',
             'detail' => collect($item['choices'])->pluck('name')
                 ->when($item['note'], fn ($c) => $c->push('Note: '.$item['note']))

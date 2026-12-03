@@ -2,6 +2,8 @@
 
 namespace App\Checkout;
 
+use App\Enums\Fulfilment;
+use App\Operations\Operations;
 use Carbon\CarbonImmutable;
 
 /**
@@ -10,6 +12,9 @@ use Carbon\CarbonImmutable;
  */
 final class OrderTiming
 {
+    /** ASAP orders are still taken when they'd be ready this long after the last order time. */
+    private const ASAP_GRACE_MINUTES = 15;
+
     private function __construct(
         /** The scheduled slot start, or null for ASAP. */
         public readonly ?CarbonImmutable $scheduledFor,
@@ -20,7 +25,8 @@ final class OrderTiming
     public static function asap(?CarbonImmutable $now = null): self
     {
         $now ??= self::now();
-        $opens = self::at($now, self::minutes(config('ember.ordering.opens')));
+        $day = app(Operations::class)->orderingOn($now);
+        $opens = self::at($now, $day['opens'] ?? 0);
         $moment = $now->addMinutes((int) config('ember.ordering.asap_lead_minutes'));
 
         return new self(null, $moment->lt($opens) ? $opens : $moment);
@@ -46,40 +52,49 @@ final class OrderTiming
     /**
      * Why this time can't be used, or null when it can.
      *
-     * @param  bool  $largeOrder  big orders need a day's notice
+     * @param  bool  $largeOrder  big orders need more notice
      */
-    public function problem(bool $largeOrder, ?CarbonImmutable $now = null): ?string
+    public function problem(bool $largeOrder, Fulfilment $fulfilment, ?CarbonImmutable $now = null): ?string
     {
         $now ??= self::now();
-        $o = config('ember.ordering');
-        $opens = self::minutes($o['opens']);
-        $last = self::minutes($o['last_order']);
-        $leadHours = (int) config('ember.checkout.large_order_lead_hours');
+        $operations = app(Operations::class);
+        $leadHours = (int) $operations->get('large_hours');
+        $day = $operations->orderingOn($this->scheduledFor ?? $now);
 
         if ($this->isAsap()) {
             if ($largeOrder) {
                 return "Orders this size need {$leadHours} hours’ notice. Please schedule it.";
             }
 
-            $earliest = $now->hour * 60 + $now->minute + (int) $o['asap_lead_minutes'];
+            if (! $day) {
+                return 'We’re not taking orders today. Please schedule one for another day.';
+            }
 
-            return $earliest > $last + (int) $o['slot_minutes']
+            $minute = $now->hour * 60 + $now->minute;
+
+            if ($minute < $day['opens']) {
+                return 'We open at '.self::at($now, $day['opens'])->format('g:i a').'. Please schedule your order for a time after that.';
+            }
+
+            return $minute + (int) config('ember.ordering.asap_lead_minutes') > $day['last'] + self::ASAP_GRACE_MINUTES
                 ? 'We’ve stopped taking orders for today. Please schedule one for later.'
                 : null;
         }
 
         $slot = $this->scheduledFor;
         $minute = $slot->hour * 60 + $slot->minute;
+        $ahead = (int) config('ember.ordering.schedule_days');
 
-        if ($minute < $opens || $minute > $last || $minute % (int) $o['slot_minutes'] !== 0) {
+        if (! $day || $minute < $day['opens'] || $minute > $day['last'] || $minute % $operations->slotMinutes($fulfilment) !== 0) {
             return 'Please choose one of the time windows shown.';
         }
 
-        if ($slot->gt($now->startOfDay()->addDays((int) $o['schedule_days']))) {
-            return "You can schedule up to {$o['schedule_days']} days ahead.";
+        // The whole of the last day counts: checkout offers it.
+        if ($slot->gte($now->startOfDay()->addDays($ahead + 1))) {
+            return "You can schedule up to {$ahead} days ahead.";
         }
 
-        $lead = $largeOrder ? $leadHours * 60 : (int) $o['schedule_lead_minutes'];
+        $lead = $largeOrder ? $leadHours * 60 : (int) $operations->get('notice');
 
         if ($slot->lt($now->addMinutes($lead))) {
             return $largeOrder
@@ -93,12 +108,5 @@ final class OrderTiming
     private static function at(CarbonImmutable $day, int $minutes): CarbonImmutable
     {
         return $day->startOfDay()->addMinutes($minutes);
-    }
-
-    private static function minutes(string $time): int
-    {
-        [$h, $m] = array_map('intval', explode(':', $time) + [1 => 0]);
-
-        return $h * 60 + $m;
     }
 }

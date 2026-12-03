@@ -42,6 +42,12 @@ class AssignRole extends Command
             $this->call('db:seed', ['--class' => RolesAndPermissionsSeeder::class, '--no-interaction' => true]);
         }
 
+        if ($role !== StaffRole::Owner && $user->hasRole(StaffRole::Owner->value) && User::role(StaffRole::Owner->value)->count() === 1) {
+            $this->error("{$user->name} is the only owner. Make someone else an owner first.");
+
+            return self::FAILURE;
+        }
+
         $user->syncRoles([$role->value]);
 
         $this->info("{$user->name} is now {$role->label()}.");

@@ -10,8 +10,12 @@ import {
 import { useState } from 'react';
 import type { ComponentProps, FormEvent, ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { BirthdayFields } from '@/components/birthday-fields';
+import type { BirthdayPart } from '@/components/birthday-fields';
 import { useInitials } from '@/hooks/use-initials';
 import { useCart } from '@/lib/cart';
+import { earnText } from '@/lib/club';
+import type { ClubCard } from '@/lib/club';
 import { money } from '@/lib/menu';
 import { cn } from '@/lib/utils';
 import { account, checkout, logout, menu } from '@/routes';
@@ -98,8 +102,10 @@ type Props = {
         email: string;
         phone: string | null;
         memberSince: string | null;
+        birthday: string | null;
         emailVerified: boolean;
     };
+    club: ClubCard | null;
     liveOrder: OrderSummary | null;
     upcomingOrders: OrderSummary[];
     pastOrders: (OrderSummary & { reorder: ReorderLine[] | null })[];
@@ -206,6 +212,7 @@ export default function Account(props: Props) {
 /* ---------- Overview ---------- */
 
 function Overview({
+    club,
     liveOrder,
     upcomingOrders,
     pastOrders,
@@ -248,6 +255,42 @@ function Overview({
                         Track order
                     </Link>
                 </div>
+            )}
+
+            {club && (
+                <section
+                    aria-label="Ember rewards"
+                    className="flex flex-col gap-3 rounded-[28px] bg-ember-charcoal p-6 text-ember-cream md:p-7"
+                >
+                    <span className="flex items-center justify-between text-[13px] font-bold tracking-[1.5px] text-ember-gold uppercase">
+                        Ember rewards
+                        <AppLogoIcon className="size-6 text-ember-flame" />
+                    </span>
+                    <span className="font-display text-[40px] leading-none font-semibold">
+                        {club.points.toLocaleString('en-US')}{' '}
+                        <span className="text-lg text-[#CFC4B4]">points</span>
+                    </span>
+                    <span
+                        aria-hidden="true"
+                        className="h-2 overflow-hidden rounded-full bg-[#3A352F]"
+                    >
+                        <span
+                            className="block h-full rounded-full bg-ember-gold"
+                            style={{ width: `${club.next?.percent ?? 100}%` }}
+                        />
+                    </span>
+                    <span className="text-sm text-[#E9DFD0]">
+                        {club.next
+                            ? `${club.next.toGo.toLocaleString('en-US')} more points for “${club.next.name}”.`
+                            : 'Enough points for every reward.'}{' '}
+                        {earnText(club)}. Use points at checkout.
+                    </span>
+                    {club.treat && (
+                        <span className="self-start rounded-full bg-ember-gold px-4 py-1.5 text-sm font-bold text-ember-charcoal">
+                            {club.treat}
+                        </span>
+                    )}
+                </section>
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -896,7 +939,7 @@ function Addresses({ addresses }: Props) {
 
 /* ---------- Profile ---------- */
 
-function Profile({ profile }: Props) {
+function Profile({ profile, club }: Props) {
     const page = usePage();
     const errors = page.props.errors as Record<string, string>;
     const [form, setForm] = useState({
@@ -904,6 +947,12 @@ function Profile({ profile }: Props) {
         last_name: profile.lastName,
         email: profile.email,
         phone: profile.phone ?? '',
+        birth_month: (profile.birthday
+            ? Number(profile.birthday.slice(0, 2))
+            : '') as BirthdayPart,
+        birth_day: (profile.birthday
+            ? Number(profile.birthday.slice(3))
+            : '') as BirthdayPart,
     });
     const [busy, setBusy] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -966,6 +1015,17 @@ function Profile({ profile }: Props) {
                         error={errors['phone']}
                     />
                 </div>
+                {(club || profile.birthday) && (
+                    <BirthdayFields
+                        error={errors['birthday']}
+                        className="h-12 min-w-0 rounded-[14px] border-[1.5px] border-[#D9CCB9] bg-white px-3 text-[15px]"
+                        month={form.birth_month}
+                        day={form.birth_day}
+                        onChange={(birth_month, birth_day) =>
+                            setForm({ ...form, birth_month, birth_day })
+                        }
+                    />
+                )}
                 {!profile.emailVerified && (
                     <p className="text-sm text-ember-text">
                         Your email isn’t verified yet. Check your inbox for the

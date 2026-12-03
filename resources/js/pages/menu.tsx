@@ -12,13 +12,13 @@ import {
     dayLabel,
     formatMinutes,
     inWindow,
-    isOpenNow,
+    asapBlocked,
     matchesSearch,
     money,
     orderContext,
 } from '@/lib/menu';
 import { cn } from '@/lib/utils';
-import { home, login } from '@/routes';
+import { contact, home, login } from '@/routes';
 import {
     destroy as unfavourite,
     store as favourite,
@@ -68,15 +68,17 @@ export default function MenuPage({
     );
     const special = allDishes.find((d) => d.id === specialId) ?? null;
     const at = orderContext(ordering, cart.orderTime);
-    const openNow = isOpenNow(ordering);
+    const closedNote = asapBlocked(ordering);
 
     const orderingLabel = cart.orderTime
         ? `${dayLabel(ordering.today, cart.orderTime.dayOffset)}, ${formatMinutes(cart.orderTime.minutes)}`
-        : 'ASAP';
+        : closedNote
+          ? 'Pick a time'
+          : 'ASAP';
     const orderingHint = cart.orderTime
         ? 'Scheduled. Change or cancel free until 2 hours before.'
-        : !openNow
-          ? 'We’ve stopped taking orders for today. Schedule one for later.'
+        : closedNote
+          ? closedNote
           : cart.mode === 'delivery'
             ? `Delivery in about ${ordering.deliveryEta}`
             : `Ready in about ${ordering.pickupEta}`;
@@ -140,6 +142,7 @@ export default function MenuPage({
             category: c,
             dishes: c.dishes.filter(
                 (d) =>
+                    d.listed &&
                     matchesSearch(d, query, tags) &&
                     (active !== FAVOURITES || saved.includes(d.id)),
             ),
@@ -147,15 +150,21 @@ export default function MenuPage({
         .filter((s) => s.dishes.length > 0);
 
     const chips = [
-        { key: ALL, label: 'All', count: allDishes.length },
+        {
+            key: ALL,
+            label: 'All',
+            count: allDishes.filter((d) => d.listed).length,
+        },
         ...(auth.user
             ? [{ key: FAVOURITES, label: '♥ Favourites', count: saved.length }]
             : []),
-        ...categories.map((c) => ({
-            key: c.slug,
-            label: c.name,
-            count: c.dishes.length,
-        })),
+        ...categories
+            .map((c) => ({
+                key: c.slug,
+                label: c.name,
+                count: c.dishes.filter((d) => d.listed).length,
+            }))
+            .filter((c) => c.count > 0),
     ];
 
     const openIfOrderable = (dish: Dish, category: MenuCategory) => {
@@ -291,6 +300,15 @@ export default function MenuPage({
             </div>
 
             <div className="mx-auto max-w-[1240px] px-5 pt-6 md:px-8">
+                {ordering.paused && (
+                    <p
+                        role="status"
+                        className="mb-4 rounded-2xl bg-[#FBE3D6] px-4 py-3 text-sm font-bold text-[#7A1F15]"
+                    >
+                        Online ordering is paused right now. Your bag is saved,
+                        so please check back in a little while.
+                    </p>
+                )}
                 <OrderTimePicker
                     ordering={ordering}
                     value={cart.orderTime}
@@ -469,7 +487,7 @@ export default function MenuPage({
                         </p>
                     </div>
                     <a
-                        href={`${home().url}#contact`}
+                        href={contact().url}
                         className="rounded-full bg-ember-charcoal px-[30px] py-[17px] font-bold text-ember-cream"
                     >
                         Ask about catering

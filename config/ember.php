@@ -11,10 +11,50 @@ return [
     'city_line' => env('RESTAURANT_CITY_LINE', 'Springfield, IL 62701'),
     'founded' => 2014,
 
-    // Dining room hours as shown on the site (online ordering closes earlier, see "ordering").
-    'hours' => [
-        'Mon–Thu · 12 pm – 11 pm',
-        'Fri–Sun · 12 pm – 1 am',
+    // Full links to your pages. Empty ones are left off the contact page.
+    'social' => [
+        'Instagram' => env('RESTAURANT_INSTAGRAM'),
+        'Facebook' => env('RESTAURANT_FACEBOOK'),
+        'TikTok' => env('RESTAURANT_TIKTOK'),
+    ],
+
+    // Hides the "Template text" notice on the policy pages. Set it once a lawyer has
+    // reviewed App\Support\Policies and the chef has checked every dish's allergens.
+    'policies_reviewed' => env('RESTAURANT_POLICIES_REVIEWED', false),
+
+    /*
+    | Starting values for Admin → Hours & delivery. Once that page has been saved,
+    | the database is used and changes here do nothing. Read them through
+    | App\Operations\Operations. Days are 1 (Monday) to 7 (Sunday).
+    */
+    'operations' => [
+        'week' => [
+            1 => ['open' => true, 'from' => '12:00', 'to' => '23:00'],
+            2 => ['open' => true, 'from' => '12:00', 'to' => '23:00'],
+            3 => ['open' => true, 'from' => '12:00', 'to' => '23:00'],
+            4 => ['open' => true, 'from' => '12:00', 'to' => '23:00'],
+            5 => ['open' => true, 'from' => '12:00', 'to' => '01:00'],
+            6 => ['open' => true, 'from' => '12:00', 'to' => '01:00'],
+            7 => ['open' => true, 'from' => '12:00', 'to' => '01:00'],
+        ],
+        'holidays' => [],
+        'delivery_slot' => 15,
+        'pickup_slot' => 15,
+        // Scheduled orders per half-hour window. The team can change today's on Menu & slots.
+        'per_window' => 8,
+        'notice' => 45,
+        'last_order_before' => 75,
+        // Orders this big must be scheduled, with this many hours' notice.
+        'large_amount' => 150.00,
+        'large_hours' => 24,
+        // ZIP codes we deliver to. Empty means anywhere.
+        'zips' => [],
+        'delivery_fee' => 3.99,
+        'free_over' => 35.00,
+        'min_order' => 0.00,
+        // Percent, charged on the food after discounts.
+        'tax' => 8.25,
+        'service_fee' => 1.50,
     ],
 
     /*
@@ -34,19 +74,16 @@ return [
     'timezone' => env('RESTAURANT_TIMEZONE', env('APP_TIMEZONE', 'UTC')),
 
     'ordering' => [
-        'opens' => '12:00',
-        'last_order' => '21:45',
-        'slot_minutes' => 15,
         'schedule_days' => 7,
-        // Earliest scheduled slot today is at least this far ahead.
-        'schedule_lead_minutes' => 45,
+        // Customers can cancel a scheduled order until this long before it.
+        'free_cancel_hours' => 2,
         // ASAP orders are matched against the menu this far ahead.
         'asap_lead_minutes' => 30,
+        // Scheduled orders are limited per window. The team can change today's on Menu & slots.
+        'window_minutes' => 30,
     ],
 
     'delivery' => [
-        'fee' => 3.99,
-        'free_over' => 35.00,
         'eta' => '25–35 min',
         // For the tracking page: latest expected arrival after ordering, and the ride itself.
         'eta_minutes' => 35,
@@ -59,21 +96,32 @@ return [
     ],
 
     'checkout' => [
-        'service_fee' => 1.50,
-        // Sales tax, charged on the subtotal after discounts.
-        'tax_rate' => 0.0825,
         'tip_percentages' => [0, 10, 15, 20],
         'default_tip' => 15,
         'max_quantity' => 20,
-        // Orders this big must be scheduled at least a day ahead.
-        'large_order_subtotal' => 150.00,
+        // This many items makes a large order too, whatever it costs.
         'large_order_items' => 15,
-        'large_order_lead_hours' => 24,
-        // Riders carry change for cash orders up to this amount.
-        'cash_limit' => 50.00,
+        // Riders carry up to this much change. Shown to customers; it doesn't limit the order total.
+        'cash_change_up_to' => 50.00,
     ],
 
+    'loyalty' => [
+        // What each birthday treat takes off an order. Double points has no value of its own.
+        'birthday_treats' => [
+            'dessert' => ['name' => 'Free dessert', 'value' => 8.99],
+            'drink' => ['name' => 'Free drink', 'value' => 4.99],
+            'double' => ['name' => 'Double points for the day', 'value' => null],
+            'ten' => ['name' => '$10 off', 'value' => 10.00],
+        ],
+    ],
+
+    /*
+    | Starting values for Admin → Reservations. Once that page has been saved, the
+    | database is used. Read them through App\Reservations\BookingRules. Only
+    | "lead_minutes" and "sittings" are still set here alone.
+    */
     'reservations' => [
+        'online' => true,
         'book_days_ahead' => 14,
         // Bookings close this long before the table time.
         'lead_minutes' => 30,
@@ -83,11 +131,22 @@ return [
             ['label' => 'Dinner', 'from' => '17:00', 'until' => '21:30'],
         ],
         // A slot is full when the guests already seated over a sitting would leave too few seats.
-        'seats' => 60,
+        'tables' => [
+            ['name' => '2-seat tables', 'seats' => 2, 'count' => 6],
+            ['name' => '4-seat tables', 'seats' => 4, 'count' => 5],
+            ['name' => '6-seat tables', 'seats' => 6, 'count' => 2],
+            ['name' => 'Chef’s counter seats', 'seats' => 1, 'count' => 4],
+            ['name' => 'Patio tables (4 seats)', 'seats' => 4, 'count' => 3],
+        ],
+        // Guests who can book online for the same start time.
+        'per_slot' => 60,
+        // Days without online bookings: date and reason.
+        'blocked' => [],
         'sitting_minutes' => 90,
         // Online bookings are for up to this many guests; bigger groups call.
         'max_party' => 8,
         // Groups this size and up hold a card (when Stripe is set up).
+        'card_hold' => true,
         'card_hold_from' => 6,
         'no_show_fee_per_guest' => 10.00,
         'free_cancel_hours' => 2,

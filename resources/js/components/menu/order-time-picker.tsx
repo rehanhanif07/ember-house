@@ -1,7 +1,8 @@
 import { ChevronDown, Clock } from 'lucide-react';
 import { useState } from 'react';
 import type { Ordering, OrderTime } from '@/lib/menu';
-import { dayLabel, formatMinutes, slotsFor } from '@/lib/menu';
+import { useCart } from '@/lib/cart';
+import { asapBlocked, dayLabel, formatMinutes, slotsFor } from '@/lib/menu';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -27,13 +28,15 @@ export function OrderTimePicker({
     label,
     hint,
 }: Props) {
+    const { mode } = useCart();
     const [open, setOpen] = useState(false);
+    const closedNote = asapBlocked(ordering);
     const days = Array.from(
         { length: ordering.scheduleDays },
         (_, i) => i,
-    ).filter((d) => slotsFor(ordering, d).length > 0);
+    ).filter((d) => slotsFor(ordering, d, mode).length > 0);
     const [day, setDay] = useState(value?.dayOffset ?? days[0] ?? 0);
-    const slots = slotsFor(ordering, day);
+    const slots = slotsFor(ordering, day, mode);
     const [minutes, setMinutes] = useState<number>(
         value?.minutes ?? slots[0] ?? 0,
     );
@@ -77,22 +80,30 @@ export function OrderTimePicker({
                     <span className="text-base font-bold">
                         When do you want your food?
                     </span>
-                    <button
-                        type="button"
-                        aria-pressed={value === null}
-                        onClick={() => {
-                            onChange(null);
-                            setOpen(false);
-                        }}
-                        className={cn('self-start', chip(value === null))}
-                    >
-                        As soon as possible
-                    </button>
+                    {closedNote ? (
+                        <p className="rounded-[14px] bg-[#FBEBD0] px-3.5 py-3 text-sm text-[#4A3A1E]">
+                            {closedNote}
+                        </p>
+                    ) : (
+                        <button
+                            type="button"
+                            aria-pressed={value === null}
+                            onClick={() => {
+                                onChange(null);
+                                setOpen(false);
+                            }}
+                            className={cn('self-start', chip(value === null))}
+                        >
+                            As soon as possible
+                        </button>
+                    )}
 
                     {days.length > 0 && (
                         <div className="flex flex-col gap-2">
                             <span className="text-sm font-medium">
-                                Or schedule ahead
+                                {closedNote
+                                    ? 'Schedule ahead'
+                                    : 'Or schedule ahead'}
                             </span>
                             <div
                                 role="group"
@@ -127,7 +138,7 @@ export function OrderTimePicker({
                                             <option key={m} value={m}>
                                                 {formatMinutes(m)} –{' '}
                                                 {formatMinutes(
-                                                    m + ordering.slotMinutes,
+                                                    m + ordering.slots[mode],
                                                 )}
                                             </option>
                                         ))}

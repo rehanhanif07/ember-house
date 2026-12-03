@@ -4,6 +4,7 @@ namespace App\Reservations;
 
 use App\Enums\ReservationStatus;
 use App\Models\Reservation;
+use App\Operations\Operations;
 use Carbon\CarbonImmutable;
 
 /**
@@ -13,6 +14,8 @@ use Carbon\CarbonImmutable;
  */
 class TableAvailability
 {
+    public function __construct(private Operations $operations, private BookingRules $rules) {}
+
     public static function now(): CarbonImmutable
     {
         return CarbonImmutable::now(config('ember.timezone'));
@@ -23,7 +26,7 @@ class TableAvailability
     {
         $today = self::now()->startOfDay();
 
-        return collect(range(0, (int) config('ember.reservations.book_days_ahead') - 1))
+        return collect(range(0, (int) $this->rules->get('book_days_ahead') - 1))
             ->map(fn (int $i) => $today->addDays($i)->toDateString())
             ->all();
     }
@@ -36,11 +39,14 @@ class TableAvailability
     public function day(string $date, int $partySize, ?int $ignoreReservationId = null): array
     {
         $day = CarbonImmutable::createFromFormat('Y-m-d', $date, config('ember.timezone'))->startOfDay();
-        $config = config('ember.reservations');
+        $config = $this->rules->all();
+        $seats = $this->rules->seats();
+        $closed = ! $config['online'] || $this->rules->blocked($day) !== null;
         $earliest = self::now()->addMinutes((int) $config['lead_minutes']);
+        $hours = $this->operations->hoursOn($day);
         $seated = $this->seatedGuests($day, $ignoreReservationId);
 
-        return collect($config['sittings'])->map(function (array $sitting) use ($day, $config, $earliest, $seated, $partySize) {
+        return collect($config['sittings'])->map(function (array $sitting) use ($day, $config, $earliest, $hours, $closed, $seats, $seated, $partySize) {
             $slots = [];
 
             for ($m = self::minutes($sitting['from']); $m <= self::minutes($sitting['until']); $m += (int) $config['slot_minutes']) {
@@ -49,7 +55,11 @@ class TableAvailability
 
                 if ($at->lt($earliest)) {
                     $reason = 'past';
-                } elseif ($this->peakGuests($seated, $m, (int) $config['sitting_minutes']) + $partySize > (int) $config['seats']) {
+                } elseif ($closed || ! $hours || $m < $hours['opens'] || $m + (int) $config['sitting_minutes'] > $hours['closes']) {
+                    // A table needs the whole sitting before we close.
+                    $reason = 'closed';
+                } elseif ($this->peakGuests($seated, $m, (int) $config['sitting_minutes']) + $partySize > $seats
+                    || $this->startingIn($seated, $m, (int) $config['slot_minutes']) + $partySize > (int) $config['per_slot']) {
                     $reason = 'full';
                 }
 
@@ -67,6 +77,14 @@ class TableAvailability
             return 'Please pick one of the dates shown.';
         }
 
+        if (! $this->rules->get('online')) {
+            return 'Online booking is off right now. Please call us.';
+        }
+
+        if ($this->rules->blocked(CarbonImmutable::parse($date, config('ember.timezone'))) !== null) {
+            return 'We’re not taking online bookings that day. Please call us.';
+        }
+
         $slot = collect($this->day($date, $partySize, $ignoreReservationId))
             ->flatMap(fn (array $sitting) => $sitting['slots'])
             ->firstWhere('minutes', $minutes);
@@ -74,6 +92,7 @@ class TableAvailability
         return match (true) {
             $slot === null => 'Please pick one of the times shown.',
             $slot['reason'] === 'past' => 'That time has passed. Please pick a later one.',
+            $slot['reason'] === 'closed' => 'We’re closed at that time. Please pick another.',
             $slot['reason'] === 'full' => 'Sorry, that time just filled up. Please pick another.',
             default => null,
         };
@@ -96,6 +115,16 @@ class TableAvailability
             ->groupBy(fn (Reservation $r) => $r->localStart()->hour * 60 + $r->localStart()->minute)
             ->map(fn ($group) => (int) $group->sum('party_size'))
             ->all();
+    }
+
+    /**
+     * Guests already booked to arrive in this slot.
+     *
+     * @param  array<int, int>  $seated
+     */
+    private function startingIn(array $seated, int $slot, int $length): int
+    {
+        return array_sum(array_filter($seated, fn (int $begins) => $begins >= $slot && $begins < $slot + $length, ARRAY_FILTER_USE_KEY));
     }
 
     /** Most guests at the table at any moment of a new sitting starting at $start. */

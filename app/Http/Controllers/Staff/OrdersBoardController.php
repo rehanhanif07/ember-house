@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
 use App\Orders\CancelOrder;
+use App\Support\StaffToday;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,12 +44,8 @@ class OrdersBoardController extends Controller
             ->where(fn ($query) => $query->where('status', '!=', OrderStatus::Received->value)
                 ->orWhereNull('scheduled_for')
                 ->orWhere('scheduled_for', '<=', $now->addMinutes(self::SCHEDULED_LEAD_MINUTES)))
-            ->with(['items.dish', 'rider'])
+            ->with(['items.dish', 'rider', 'user'])
             ->get();
-
-        $finishedToday = Order::query()
-            ->where('status', OrderStatus::Completed->value)
-            ->where('completed_at', '>=', $now->setTimezone($tz)->startOfDay()->utc());
 
         $column = fn (OrderStatus $status, string $since) => $open
             ->filter(fn (Order $o) => $o->status === $status)
@@ -64,14 +61,11 @@ class OrdersBoardController extends Controller
                 'ready' => $column(OrderStatus::Ready, 'ready_at'),
                 'out' => $column(OrderStatus::OutForDelivery, 'out_for_delivery_at'),
             ],
+            'canAssignRiders' => $request->user()->can('deliveries.assign'),
             'riders' => $this->riders($open),
             'prepChoices' => self::PREP_CHOICES,
             'rejectReasons' => self::REJECT_REASONS,
-            'today' => [
-                'date' => $now->setTimezone($tz)->format('l, F j'),
-                'completed' => (clone $finishedToday)->count(),
-                'revenue' => (float) (clone $finishedToday)->sum('total'),
-            ],
+            'today' => StaffToday::get(),
         ]);
     }
 
@@ -118,7 +112,12 @@ class OrdersBoardController extends Controller
         $data = $request->validate(['rider_id' => ['required', 'integer']]);
         $rider = User::role('rider')->find($data['rider_id']);
 
-        if (! $rider || $order->status !== OrderStatus::Ready || $order->fulfilment !== Fulfilment::Delivery) {
+        $alreadyOut = $rider && Order::query()
+            ->where('rider_id', $rider->id)
+            ->where('status', OrderStatus::OutForDelivery->value)
+            ->exists();
+
+        if (! $rider || ! $rider->on_shift || $alreadyOut || $order->status !== OrderStatus::Ready || $order->fulfilment !== Fulfilment::Delivery) {
             return back()->withErrors(['board' => 'That rider can’t take this order.']);
         }
 
@@ -146,7 +145,7 @@ class OrdersBoardController extends Controller
     private function card(Order $order, string $tz): array
     {
         $notes = $order->items->pluck('note')->filter()->values();
-        $allergy = $notes->first(fn (string $n) => preg_match('/allerg|celiac|coeliac|anaphyla|epipen/i', $n) === 1);
+        $allergy = $order->allergyAlert();
         $prep = $order->prep_minutes
             ?? (int) ($order->items->map(fn (OrderItem $i) => $i->dish?->prep_minutes)->filter()->max() ?? 20);
 
@@ -161,13 +160,13 @@ class OrdersBoardController extends Controller
             'readyAt' => $order->ready_at?->toIso8601String(),
             'outAt' => $order->out_for_delivery_at?->toIso8601String(),
             'prepMinutes' => $prep,
-            'suggestedPrep' => collect(self::PREP_CHOICES)->first(fn (int $m) => $m >= $prep) ?? 45,
+            'suggestedPrep' => collect(self::PREP_CHOICES)->first(fn (int $m) => $m >= $prep + $order->extra_minutes) ?? 45,
             'items' => $order->items->map(fn (OrderItem $i) => [
                 'line' => $i->quantity.'× '.$i->name,
                 'mods' => $i->choiceSummary(),
             ])->all(),
             'allergy' => $allergy,
-            'note' => $notes->reject(fn (string $n) => $n === $allergy)->join(' · ') ?: ($order->rider_note ?: null),
+            'note' => $notes->reject(fn (string $n) => $allergy && str_contains($allergy, $n))->join(' · ') ?: ($order->rider_note ?: null),
             'address' => $order->address ? collect($order->address)->filter()->join(', ') : null,
             'total' => (float) $order->total,
             'paid' => $order->payment_status === PaymentStatus::Paid,
@@ -177,7 +176,7 @@ class OrdersBoardController extends Controller
     }
 
     /**
-     * Everyone with the Rider role, and whether they're out with an order.
+     * Riders on shift, and whether they're out with an order.
      *
      * @param  Collection<int, Order>  $open
      * @return array<int, array{id: int, name: string, phone: string|null, out: string|null}>
@@ -186,7 +185,7 @@ class OrdersBoardController extends Controller
     {
         $outWith = $open->where('status', OrderStatus::OutForDelivery)->whereNotNull('rider_id')->pluck('number', 'rider_id');
 
-        return User::role('rider')->orderBy('name')->get()->map(fn (User $r) => [
+        return User::role('rider')->where('on_shift', true)->orderBy('name')->get()->map(fn (User $r) => [
             'id' => $r->id,
             'name' => str($r->name)->before(' ')->value(),
             'phone' => $r->phone,

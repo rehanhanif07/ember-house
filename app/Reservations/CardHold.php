@@ -4,10 +4,15 @@ namespace App\Reservations;
 
 use App\Enums\ReservationStatus;
 use App\Models\Reservation;
+use App\Notifications\NoShowFeeCharged;
 use App\Notifications\ReservationConfirmed;
 use App\Support\Payments;
+use Laravel\Cashier\Exceptions\IncompletePayment;
 use RuntimeException;
+use Stripe\Exception\CardException;
+use Stripe\Exception\InvalidRequestException;
 use Stripe\SetupIntent;
+use Throwable;
 
 /**
  * Card holds for bigger groups. The card is saved with Stripe (a SetupIntent):
@@ -15,10 +20,14 @@ use Stripe\SetupIntent;
  */
 class CardHold
 {
+    public function __construct(private NoShowPayments $payments) {}
+
     /** Holds only apply when Stripe is set up; without it, groups book without one. */
     public static function requiredFor(int $partySize): bool
     {
-        return Payments::cardEnabled() && $partySize >= (int) config('ember.reservations.card_hold_from');
+        $rules = app(BookingRules::class);
+
+        return Payments::cardEnabled() && $rules->get('card_hold') && $partySize >= (int) $rules->get('card_hold_from');
     }
 
     /** Client secret for Stripe's Payment Element in setup mode. */
@@ -75,26 +84,57 @@ class CardHold
         return true;
     }
 
-    /** Charge the no-show fee to the held card. Returns the Stripe payment id. */
+    /**
+     * Charge the no-show fee to the held card. Returns the Stripe payment id.
+     *
+     * @throws RuntimeException
+     */
     public function chargeNoShow(Reservation $reservation): string
     {
-        if (! $reservation->canChargeNoShowFee()) {
+        if (! Payments::cardEnabled()) {
+            throw new RuntimeException('Stripe isn’t connected, so the fee can’t be charged.');
+        }
+
+        // Claimed first, so a double click or a second person can't charge twice.
+        $claimed = $reservation->refresh()->canChargeNoShowFee()
+            && Reservation::query()->whereKey($reservation->id)->whereNull('no_show_charged_at')->update(['no_show_charged_at' => now()]) === 1;
+
+        if (! $claimed) {
             throw new RuntimeException('This booking has no card hold to charge.');
         }
 
-        $payment = $reservation->user->charge(
-            (int) round($reservation->noShowFeeTotal() * 100),
-            $reservation->stripe_payment_method,
-            [
-                'off_session' => true,
-                'confirm' => true,
-                'description' => "No-show fee, booking {$reservation->reference}",
-                'metadata' => ['reservation' => $reservation->reference],
-            ],
-        );
+        try {
+            $id = $this->payments->charge($reservation);
+        } catch (CardException|InvalidRequestException|IncompletePayment $e) {
+            // A clear no: it can be tried again.
+            report($e);
+            Reservation::query()->whereKey($reservation->id)->update(['no_show_charged_at' => null]);
 
-        $reservation->forceFill(['no_show_charged_at' => now(), 'no_show_charge_id' => $payment->id])->save();
+            throw new RuntimeException('The card couldn’t be charged: '.$e->getMessage(), previous: $e);
+        } catch (Throwable $e) {
+            report($e);
 
-        return $payment->id;
+            throw new RuntimeException('Stripe didn’t answer, so we don’t know if the fee was charged. Check this guest in Stripe before doing anything else.', previous: $e);
+        }
+
+        Reservation::query()->whereKey($reservation->id)->update(['no_show_charge_id' => $id]);
+        $reservation->refresh();
+        rescue(fn () => $reservation->user->email ? $reservation->user->notify(new NoShowFeeCharged($reservation)) : null);
+
+        return $id;
+    }
+
+    /** Let the card go without charging it. Also used to waive a no-show fee. */
+    public function release(Reservation $reservation): void
+    {
+        $reservation->refresh();
+
+        if (! $reservation->hasCardHold() || $reservation->no_show_charged_at !== null) {
+            throw new RuntimeException('This booking has no card hold to release.');
+        }
+
+        // Best effort: without its id we can't charge the card, even if Stripe still has it.
+        rescue(fn () => $this->payments->forget($reservation));
+        $reservation->forceFill(['card_hold' => 'released', 'stripe_payment_method' => null])->save();
     }
 }

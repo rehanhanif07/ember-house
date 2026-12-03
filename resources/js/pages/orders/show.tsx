@@ -1,10 +1,11 @@
-import { Head, Link, router, usePoll } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Bike, Check, Clock, Flame, Phone, Star } from 'lucide-react';
 import { useState } from 'react';
+import { useLiveReload } from '@/hooks/use-live-reload';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { money } from '@/lib/menu';
 import { cn } from '@/lib/utils';
-import { home, menu } from '@/routes';
+import { contact, home, menu } from '@/routes';
 import { cancel, pay, rate } from '@/routes/orders';
 
 type Step = {
@@ -15,6 +16,7 @@ type Step = {
 };
 
 type Props = {
+    emailedTo: string | null;
     justPlaced: boolean;
     tracking: {
         steps: Step[];
@@ -51,6 +53,10 @@ type Props = {
         subtotal: number;
         discount: number;
         promoCode: string | null;
+        refunded: number;
+        canReport: boolean;
+        rewardName: string | null;
+        rewardValue: number;
         deliveryFee: number;
         serviceFee: number;
         tax: number;
@@ -63,6 +69,7 @@ type Props = {
 const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 
 export default function OrderTracking({
+    emailedTo,
     justPlaced,
     tracking,
     order,
@@ -72,12 +79,10 @@ export default function OrderTracking({
     const scheduledWaiting =
         order.status === 'received' && order.scheduledFor !== null;
 
-    // Live updates: check for a new status every 15 seconds while the order is moving.
-    usePoll(
-        15000,
-        { only: ['tracking', 'order'] },
-        { autoStart: tracking.live },
-    );
+    useLiveReload(`order.${order.number}`, ['tracking', 'order'], {
+        fallbackMs: 15000,
+        enabled: tracking.live,
+    });
 
     if (order.awaitingPayment) {
         return (
@@ -134,8 +139,8 @@ export default function OrderTracking({
                             strokeWidth={2.4}
                             aria-hidden="true"
                         />
-                        Thanks, {order.firstName}! Your order is placed. We’ve
-                        emailed you a copy.
+                        Thanks, {order.firstName}! Your order is placed.
+                        {emailedTo && ` We’ve emailed a copy to ${emailedTo}.`}
                     </p>
                 )}
 
@@ -439,6 +444,12 @@ export default function OrderTracking({
                                         value={`−${money(order.discount)}`}
                                     />
                                 )}
+                                {order.rewardValue > 0 && (
+                                    <Row
+                                        label={order.rewardName ?? 'Reward'}
+                                        value={`−${money(order.rewardValue)}`}
+                                    />
+                                )}
                                 {delivery && (
                                     <Row
                                         label="Delivery"
@@ -464,6 +475,12 @@ export default function OrderTracking({
                                     <dt>Total</dt>
                                     <dd>{money(order.total)}</dd>
                                 </div>
+                                {order.refunded > 0 && (
+                                    <Row
+                                        label="Refunded"
+                                        value={`−${money(order.refunded)}`}
+                                    />
+                                )}
                             </dl>
                             <p className="mt-3 text-xs text-ember-caption">
                                 {order.payment}
@@ -471,6 +488,17 @@ export default function OrderTracking({
                             </p>
                         </section>
 
+                        {order.canReport && (
+                            <Link
+                                href={contact.url({
+                                    query: { order: order.number },
+                                })}
+                                className="flex min-h-12 items-center justify-between rounded-[14px] border border-ember-line bg-white px-4 text-[15px] font-bold"
+                            >
+                                Report a problem with my order
+                                <span aria-hidden="true">→</span>
+                            </Link>
+                        )}
                         <p className="text-sm text-ember-text">
                             Questions? Call us on{' '}
                             <a

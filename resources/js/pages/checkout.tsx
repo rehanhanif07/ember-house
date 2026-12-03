@@ -6,11 +6,19 @@ import AppLogoIcon from '@/components/app-logo-icon';
 import { PromoCelebration } from '@/components/checkout/confetti';
 import { useInitials } from '@/hooks/use-initials';
 import { useCart } from '@/lib/cart';
+import type { ClubCard } from '@/lib/club';
 import { HttpError, postJson } from '@/lib/http';
 import type { Ordering, OrderTime } from '@/lib/menu';
-import { dateFor, dayLabel, formatMinutes, money, slotsFor } from '@/lib/menu';
+import {
+    asapBlocked,
+    dateFor,
+    dayLabel,
+    formatMinutes,
+    money,
+    slotsFor,
+} from '@/lib/menu';
 import { cn } from '@/lib/utils';
-import { menu } from '@/routes';
+import { menu, policies } from '@/routes';
 import { quote as quoteRoute, store as storeRoute } from '@/routes/checkout';
 import { edit as editProfile } from '@/routes/profile';
 
@@ -24,11 +32,13 @@ type SavedAddress = {
 type Props = {
     contact: { name: string; email: string; phone: string | null };
     addresses: SavedAddress[];
+    club: ClubCard | null;
+    rewards: { key: string; name: string; points: number; value: number }[];
     ordering: Ordering;
     checkout: {
         tipPercentages: number[];
         defaultTip: number;
-        cashLimit: number;
+        cashChangeUpTo: number;
         cardEnabled: boolean;
         largeOrderSubtotal: number;
         largeOrderItems: number;
@@ -50,6 +60,10 @@ type Quote = {
     promo: { code: string; summary: string } | null;
     promoError: string | null;
     discount: number;
+    reward: { key: string; name: string } | null;
+    rewardError: string | null;
+    rewardValue: number;
+    pointsEarned: number;
     deliveryFee: number;
     freeDelivery: boolean;
     serviceFee: number;
@@ -58,6 +72,7 @@ type Quote = {
     tip: number;
     total: number;
     largeOrder: boolean;
+    minimumProblem: string | null;
     timeProblem: string | null;
 };
 
@@ -79,6 +94,8 @@ function isoDate(today: string, offset: number): string {
 export default function CheckoutPage({
     contact,
     addresses,
+    club,
+    rewards,
     ordering,
     checkout,
     restaurant,
@@ -86,6 +103,8 @@ export default function CheckoutPage({
     const cart = useCart();
     const getInitials = useInitials();
     const delivery = cart.mode === 'delivery';
+    // Before opening and after the last order, only scheduled times are offered.
+    const closedNote = asapBlocked(ordering);
 
     const [addressId, setAddressId] = useState<number | 'new'>(
         addresses[0]?.id ?? 'new',
@@ -101,8 +120,9 @@ export default function CheckoutPage({
         addresses[0]?.instructions ?? '',
     );
     const [phone, setPhone] = useState(contact.phone ?? '');
-    const [sms, setSms] = useState(true);
-    const [scheduling, setScheduling] = useState(cart.orderTime !== null);
+    const [scheduling, setScheduling] = useState(
+        cart.orderTime !== null || closedNote !== null,
+    );
     const [dayTab, setDayTab] = useState(cart.orderTime?.dayOffset ?? 0);
     const [payment, setPayment] = useState<PaymentChoice>(
         checkout.cardEnabled ? 'card' : 'cash',
@@ -111,6 +131,7 @@ export default function CheckoutPage({
     const [promoInput, setPromoInput] = useState('');
     const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
     const [promoError, setPromoError] = useState<string | null>(null);
+    const [reward, setReward] = useState<string | null>(null);
     const [celebration, setCelebration] = useState(0);
     const justApplied = useRef(false);
     const [quote, setQuote] = useState<Quote | null>(null);
@@ -153,6 +174,7 @@ export default function CheckoutPage({
                     fulfilment: cart.mode,
                     ...timePayload,
                     promo_code: appliedPromo,
+                    reward,
                     tip_percent: delivery ? tip : 0,
                 },
                 controller.signal,
@@ -190,6 +212,7 @@ export default function CheckoutPage({
         when?.dayOffset,
         when?.minutes,
         appliedPromo,
+        reward,
         tip,
         delivery,
     ]);
@@ -205,7 +228,7 @@ export default function CheckoutPage({
     // Time windows the customer can pick (big orders need a day's notice).
     const leadMinutes = largeOrder ? checkout.largeOrderLeadHours * 60 : 0;
     const slotsOn = (day: number) =>
-        slotsFor(ordering, day).filter(
+        slotsFor(ordering, day, cart.mode).filter(
             (m) => day * 1440 + m >= ordering.nowMinutes + leadMinutes,
         );
     const days = Array.from(
@@ -247,9 +270,9 @@ export default function CheckoutPage({
                 fulfilment: cart.mode,
                 ...timePayload,
                 promo_code: appliedPromo,
+                reward,
                 tip_percent: delivery ? tip : 0,
                 phone,
-                sms_updates: sms,
                 address_id: delivery && addressId !== 'new' ? addressId : null,
                 address: delivery && addressId === 'new' ? address : null,
                 save_address: saveAddress,
@@ -268,12 +291,10 @@ export default function CheckoutPage({
     const lineError = (i: number) =>
         errors[`lines.${i}`] ?? quote?.errors[`lines.${i}`];
     const blockingCount = cart.lines.filter((_, i) => lineError(i)).length;
-    const cashTooBig =
-        delivery &&
-        payment === 'cash' &&
-        (quote?.total ?? 0) > checkout.cashLimit;
     const errorList = Object.entries(errors).filter(
-        ([key]) => !key.startsWith('lines.'),
+        ([key]) =>
+            !key.startsWith('lines.') &&
+            !['delivery_area', 'minimum'].includes(key),
     );
 
     if (!cart.ready) {
@@ -335,6 +356,15 @@ export default function CheckoutPage({
                     <h1 className="font-display text-[40px] leading-[1.05] font-semibold md:text-[52px]">
                         Checkout
                     </h1>
+                    {ordering.paused && (
+                        <p
+                            role="status"
+                            className="rounded-2xl bg-[#FBE3D6] px-4 py-3 text-sm font-bold text-[#7A1F15]"
+                        >
+                            Online ordering is paused right now. Your bag is
+                            saved, so please check back in a little while.
+                        </p>
+                    )}
                 </div>
 
                 <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
@@ -399,15 +429,6 @@ export default function CheckoutPage({
                                     className={inputClass(!!errors.phone)}
                                 />
                             </Field>
-                            <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-                                <input
-                                    type="checkbox"
-                                    checked={sms}
-                                    onChange={(e) => setSms(e.target.checked)}
-                                    className="size-5 accent-ember-flame"
-                                />
-                                Text me order updates
-                            </label>
                         </Section>
 
                         <Section
@@ -623,16 +644,18 @@ export default function CheckoutPage({
                             >
                                 <RadioTile
                                     checked={!scheduling}
-                                    disabled={largeOrder}
+                                    disabled={largeOrder || closedNote !== null}
                                     onSelect={() => {
                                         setScheduling(false);
                                         cart.setOrderTime(null);
                                     }}
                                     title="As soon as possible"
                                 >
-                                    {delivery
-                                        ? `Delivery in about ${ordering.deliveryEta}`
-                                        : `Ready in about ${ordering.pickupEta}`}
+                                    {closedNote
+                                        ? 'Not available right now'
+                                        : delivery
+                                          ? `Delivery in about ${ordering.deliveryEta}`
+                                          : `Ready in about ${ordering.pickupEta}`}
                                 </RadioTile>
                                 <RadioTile
                                     checked={scheduling}
@@ -642,6 +665,15 @@ export default function CheckoutPage({
                                     Up to {ordering.scheduleDays} days ahead
                                 </RadioTile>
                             </div>
+
+                            {closedNote && !largeOrder && (
+                                <p
+                                    role="note"
+                                    className="rounded-[14px] bg-[#FBEBD0] px-3.5 py-3 text-sm leading-normal text-[#4A3A1E]"
+                                >
+                                    {closedNote}
+                                </p>
+                            )}
 
                             {largeOrder && (
                                 <p
@@ -660,7 +692,8 @@ export default function CheckoutPage({
                             {scheduling && (
                                 <div className="flex flex-col gap-3.5">
                                     <span className="text-[13px] text-ember-caption">
-                                        {ordering.slotMinutes}-minute windows
+                                        {ordering.slots[cart.mode]}-minute
+                                        windows
                                     </span>
                                     <div
                                         role="group"
@@ -758,7 +791,7 @@ export default function CheckoutPage({
                                                                     aria-pressed={
                                                                         on
                                                                     }
-                                                                    aria-label={`${dayLabel(ordering.today, shownDay)}, ${formatMinutes(m)} to ${formatMinutes(m + ordering.slotMinutes)}`}
+                                                                    aria-label={`${dayLabel(ordering.today, shownDay)}, ${formatMinutes(m)} to ${formatMinutes(m + ordering.slots[cart.mode])}`}
                                                                     onClick={() =>
                                                                         cart.setOrderTime(
                                                                             {
@@ -807,7 +840,9 @@ export default function CheckoutPage({
                                                     –{' '}
                                                     {formatMinutes(
                                                         validTime.minutes +
-                                                            ordering.slotMinutes,
+                                                            ordering.slots[
+                                                                cart.mode
+                                                            ],
                                                     )}
                                                 </strong>
                                                 <br />
@@ -857,19 +892,10 @@ export default function CheckoutPage({
                                     }
                                 >
                                     {delivery
-                                        ? `Pay the rider when your food arrives. They carry change for up to ${money(checkout.cashLimit)}.`
+                                        ? `Pay the rider when your food arrives. They carry change for up to ${money(checkout.cashChangeUpTo)}.`
                                         : 'Pay at the counter when you collect.'}
                                 </RadioTile>
                             </div>
-                            {cashTooBig && (
-                                <p className="rounded-2xl bg-[#FBE3D6] px-4 py-3 text-sm text-[#7A1F15]">
-                                    Cash on delivery is for orders up to{' '}
-                                    {money(checkout.cashLimit)}.{' '}
-                                    {checkout.cardEnabled
-                                        ? 'Please pay by card.'
-                                        : 'Please choose pickup.'}
-                                </p>
-                            )}
                             {errors.payment_method && (
                                 <span
                                     role="alert"
@@ -1141,6 +1167,80 @@ export default function CheckoutPage({
                                 )}
                             </div>
 
+                            {club && (
+                                <div
+                                    role="group"
+                                    aria-label="Use a reward"
+                                    className="flex flex-col gap-2 text-sm"
+                                >
+                                    <span className="font-medium">
+                                        Ember rewards ·{' '}
+                                        {club.points.toLocaleString('en-US')}{' '}
+                                        points
+                                    </span>
+                                    {rewards.map((r) => (
+                                        <button
+                                            key={r.key}
+                                            type="button"
+                                            aria-pressed={reward === r.key}
+                                            onClick={() =>
+                                                setReward(
+                                                    reward === r.key
+                                                        ? null
+                                                        : r.key,
+                                                )
+                                            }
+                                            className={cn(
+                                                'flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-[14px] border-[1.5px] px-3.5 py-2 text-left',
+                                                reward === r.key
+                                                    ? 'border-ember-success bg-[#E3F0D8] text-ember-success'
+                                                    : 'border-[#D9CCB9] bg-white',
+                                            )}
+                                        >
+                                            <span className="flex flex-col">
+                                                <strong>{r.name}</strong>
+                                                <span>
+                                                    Up to {money(r.value)} off
+                                                    {r.points > 0 &&
+                                                        ` · ${r.points.toLocaleString('en-US')} points`}
+                                                </span>
+                                            </span>
+                                            <span className="font-bold">
+                                                {reward === r.key
+                                                    ? 'Remove'
+                                                    : 'Use'}
+                                            </span>
+                                        </button>
+                                    ))}
+                                    {rewards.length === 0 && club.next && (
+                                        <span className="text-ember-text">
+                                            {club.next.toGo.toLocaleString(
+                                                'en-US',
+                                            )}{' '}
+                                            more points for “{club.next.name}”.
+                                        </span>
+                                    )}
+                                    {(errors.reward ?? quote?.rewardError) && (
+                                        <span
+                                            role="alert"
+                                            className="text-[13px] text-ember-danger"
+                                        >
+                                            {errors.reward ??
+                                                quote?.rewardError}
+                                        </span>
+                                    )}
+                                    {quote && quote.pointsEarned > 0 && (
+                                        <span className="text-ember-text">
+                                            You’ll earn {quote.pointsEarned}{' '}
+                                            {quote.pointsEarned === 1
+                                                ? 'point'
+                                                : 'points'}{' '}
+                                            with this order.
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+
                             <dl className="flex flex-col gap-2 border-t border-dashed border-[#DCCFBD] pt-4 text-[15px] text-ember-text">
                                 <SummaryRow
                                     label={`Subtotal · ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}
@@ -1150,6 +1250,13 @@ export default function CheckoutPage({
                                     <SummaryRow
                                         label="Promo discount"
                                         value={`−${money(quote.discount)}`}
+                                        className="text-ember-success"
+                                    />
+                                )}
+                                {quote && quote.rewardValue > 0 && (
+                                    <SummaryRow
+                                        label={quote.reward?.name ?? 'Reward'}
+                                        value={`−${money(quote.rewardValue)}`}
                                         className="text-ember-success"
                                     />
                                 )}
@@ -1198,6 +1305,16 @@ export default function CheckoutPage({
                                     connection and try again.
                                 </p>
                             )}
+                            {(quote?.minimumProblem ??
+                                errors.delivery_area) && (
+                                <p
+                                    role="alert"
+                                    className="rounded-[14px] bg-[#FBEBD0] px-3.5 py-3 text-sm font-bold text-[#4A3A1E]"
+                                >
+                                    {quote?.minimumProblem ??
+                                        errors.delivery_area}
+                                </p>
+                            )}
                             {(errorList.length > 0 || blockingCount > 0) && (
                                 <div
                                     role="alert"
@@ -1212,7 +1329,11 @@ export default function CheckoutPage({
                                 type="button"
                                 onClick={placeOrder}
                                 disabled={
-                                    processing || !quote || blockingCount > 0
+                                    processing ||
+                                    !quote ||
+                                    blockingCount > 0 ||
+                                    quote.minimumProblem !== null ||
+                                    ordering.paused
                                 }
                                 className="h-[60px] cursor-pointer rounded-full bg-ember-flame text-[17px] font-bold text-ember-charcoal disabled:cursor-not-allowed disabled:opacity-60"
                             >
@@ -1223,8 +1344,23 @@ export default function CheckoutPage({
                                       : `Place order · ${quote ? money(quote.total) : ''}`}
                             </button>
                             <span className="text-center text-xs text-ember-caption">
-                                By placing your order you agree to our terms and
-                                refund policy.
+                                By placing your order you agree to our{' '}
+                                <a
+                                    href={policies('terms').url}
+                                    target="_blank"
+                                    className="underline"
+                                >
+                                    terms
+                                </a>{' '}
+                                and{' '}
+                                <a
+                                    href={policies('refunds').url}
+                                    target="_blank"
+                                    className="underline"
+                                >
+                                    refund policy
+                                </a>
+                                .
                             </span>
                         </div>
                     </aside>

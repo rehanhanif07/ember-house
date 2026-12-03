@@ -3,7 +3,7 @@ import { ArrowRight, Clock, Minus, Plus, ShoppingBag } from 'lucide-react';
 import { useCart } from '@/lib/cart';
 import { checkout } from '@/routes';
 import type { Ordering } from '@/lib/menu';
-import { money } from '@/lib/menu';
+import { asapBlocked, money } from '@/lib/menu';
 import { cn } from '@/lib/utils';
 
 export function OrderPanel({
@@ -215,11 +215,11 @@ export function OrderPanel({
                 </span>
             )}
             <span className="text-center text-[13px] text-ember-caption">
-                Free delivery on orders over {money(ordering.freeDeliveryOver)}{' '}
-                ·{' '}
-                {delivery
-                    ? `Delivery in about ${ordering.deliveryEta}`
-                    : `Ready in about ${ordering.pickupEta}`}
+                Free delivery on orders over {money(ordering.freeDeliveryOver)}
+                {!asapBlocked(ordering) &&
+                    (delivery
+                        ? ` · Delivery in about ${ordering.deliveryEta}`
+                        : ` · Ready in about ${ordering.pickupEta}`)}
             </span>
         </aside>
     );

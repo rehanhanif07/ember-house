@@ -15,10 +15,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $note
  * @property string $price
  * @property bool $is_default
+ * @property int|null $dish_id the dish this stands for, in a deal
  * @property bool $is_available
  * @property int $position
  */
-#[Fillable(['option_group_id', 'name', 'note', 'price', 'is_default', 'is_available', 'position'])]
+#[Fillable(['option_group_id', 'name', 'note', 'price', 'is_default', 'is_available', 'position', 'dish_id'])]
 class OptionChoice extends Model
 {
     /** @use HasFactory<OptionChoiceFactory> */
@@ -32,6 +33,18 @@ class OptionChoice extends Model
             'is_available' => 'boolean',
             'position' => 'integer',
         ];
+    }
+
+    /** @return BelongsTo<Dish, $this> */
+    public function dish(): BelongsTo
+    {
+        return $this->belongsTo(Dish::class)->withTrashed();
+    }
+
+    /** In a deal, a choice is only there while its dish is. */
+    public function isOffered(): bool
+    {
+        return $this->is_available && ($this->dish_id === null || $this->dish->isOffered());
     }
 
     /** @return BelongsTo<OptionGroup, $this> */

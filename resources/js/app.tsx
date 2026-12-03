@@ -10,8 +10,14 @@ import SiteLayout from '@/layouts/site-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { configureEcho } from '@laravel/echo-react';
 
+// "localhost" in .env means this computer. A tablet has to ask the computer it opened the site from.
+const wsHost = import.meta.env.VITE_REVERB_HOST;
+
 configureEcho({
     broadcaster: 'reverb',
+    ...(wsHost === 'localhost' && typeof window !== 'undefined'
+        ? { wsHost: window.location.hostname }
+        : {}),
 });
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -21,6 +27,9 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'home' ||
+                name === 'contact' ||
+                name === 'policies' ||
+                name === 'not-found' ||
                 name === 'account' ||
                 name === 'menu' ||
                 name === 'orders/show' ||

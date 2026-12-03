@@ -10,7 +10,7 @@ import {
 import { useInitials } from '@/hooks/use-initials';
 import { useCart } from '@/lib/cart';
 import { cn } from '@/lib/utils';
-import { account, home, login, menu } from '@/routes';
+import { account, contact, home, login, menu } from '@/routes';
 
 type NavItem = { label: string; href: string; match?: string };
 
@@ -19,7 +19,7 @@ const NAV: NavItem[] = [
     { label: 'Menu', href: menu().url, match: '/menu' },
     { label: 'Deals', href: `${menu().url}#deals-combos` },
     { label: 'Reservations', href: '/reservations', match: '/reservations' },
-    { label: 'Contact', href: `${home().url}#visit` },
+    { label: 'Contact', href: contact().url, match: '/contact' },
 ];
 
 export function SiteHeader() {

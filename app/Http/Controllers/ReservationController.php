@@ -8,6 +8,8 @@ use App\Enums\Seating;
 use App\Http\Requests\BookTableRequest;
 use App\Models\Reservation;
 use App\Notifications\ReservationConfirmed;
+use App\Operations\Operations;
+use App\Reservations\BookingRules;
 use App\Reservations\CardHold;
 use App\Reservations\TableAvailability;
 use App\Support\Payments;
@@ -27,7 +29,7 @@ class ReservationController extends Controller
     public function create(Request $request, TableAvailability $tables): Response
     {
         $user = $request->user();
-        $c = config('ember.reservations');
+        $c = app(BookingRules::class)->all();
         $tz = config('ember.timezone');
 
         return Inertia::render('reservations/create', [
@@ -50,8 +52,9 @@ class ReservationController extends Controller
             'occasions' => collect(Occasion::cases())->map(fn (Occasion $o) => ['value' => $o->value, 'label' => $o->label()]),
             'contact' => $user ? ['name' => $user->name, 'email' => $user->email, 'phone' => $user->phone] : null,
             'rules' => [
+                'online' => (bool) $c['online'],
                 'maxParty' => (int) $c['max_party'],
-                'cardHoldFrom' => Payments::cardEnabled() ? (int) $c['card_hold_from'] : null,
+                'cardHoldFrom' => Payments::cardEnabled() && $c['card_hold'] ? (int) $c['card_hold_from'] : null,
                 'feePerGuest' => (float) $c['no_show_fee_per_guest'],
                 'bookDaysAhead' => (int) $c['book_days_ahead'],
                 'freeCancelHours' => (int) $c['free_cancel_hours'],
@@ -60,7 +63,7 @@ class ReservationController extends Controller
             'restaurant' => [
                 'address' => config('ember.address'),
                 'phone' => config('ember.phone'),
-                'hours' => config('ember.hours'),
+                'hours' => app(Operations::class)->hours(),
             ],
         ]);
     }
@@ -70,7 +73,7 @@ class ReservationController extends Controller
     {
         $data = $request->validate([
             'date' => ['required', 'date_format:Y-m-d', Rule::in($tables->bookableDates())],
-            'party' => ['required', 'integer', 'min:1', 'max:'.config('ember.reservations.max_party')],
+            'party' => ['required', 'integer', 'min:1', 'max:'.app(BookingRules::class)->get('max_party')],
         ]);
 
         return response()->json(['sittings' => $tables->day($data['date'], (int) $data['party'])]);
@@ -81,6 +84,10 @@ class ReservationController extends Controller
         $data = $request->validated();
         $user = $request->user();
         $needsCard = CardHold::requiredFor((int) $data['party_size']);
+
+        if ($user->blocked_at) {
+            throw ValidationException::withMessages(['minutes' => 'We can’t take online bookings from this account. Please call us.']);
+        }
 
         // Lock so two guests can't take the last seats at the same moment.
         $reservation = DB::transaction(function () use ($data, $user, $tables, $needsCard) {
@@ -106,7 +113,7 @@ class ReservationController extends Controller
                 'contact_phone' => $data['contact_phone'],
                 'contact_email' => $data['contact_email'],
                 'card_hold' => $needsCard ? 'pending' : 'none',
-                'no_show_fee' => $needsCard ? config('ember.reservations.no_show_fee_per_guest') : 0,
+                'no_show_fee' => $needsCard ? app(BookingRules::class)->get('no_show_fee_per_guest') : 0,
             ]);
         });
 
@@ -148,7 +155,7 @@ class ReservationController extends Controller
                 'awaitingCard' => $reservation->status === ReservationStatus::AwaitingCard,
             ],
             'restaurant' => ['address' => config('ember.address'), 'phone' => config('ember.phone')],
-            'holdTableMinutes' => (int) config('ember.reservations.hold_table_minutes'),
+            'holdTableMinutes' => (int) app(BookingRules::class)->get('hold_table_minutes'),
         ]);
     }
 
@@ -183,8 +190,8 @@ class ReservationController extends Controller
             ],
             'stripeKey' => config('cashier.key'),
             'clientSecret' => $hold->clientSecret($reservation),
-            'holdTableMinutes' => (int) config('ember.reservations.hold_table_minutes'),
-            'freeCancelHours' => (int) config('ember.reservations.free_cancel_hours'),
+            'holdTableMinutes' => (int) app(BookingRules::class)->get('hold_table_minutes'),
+            'freeCancelHours' => (int) app(BookingRules::class)->get('free_cancel_hours'),
         ]);
     }
 

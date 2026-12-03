@@ -1,9 +1,10 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import AppLogoIcon from '@/components/app-logo-icon';
-import { home, menu } from '@/routes';
+import { contact, home, menu, policies } from '@/routes';
 
 export function SiteFooter() {
     const year = new Date().getFullYear();
+    const hours = (usePage().props.openingHours ?? []) as string[];
 
     return (
         <footer className="bg-[#141210] text-[#CFC4B4]">
@@ -46,6 +47,12 @@ export function SiteFooter() {
                         >
                             Book a table
                         </Link>
+                        <Link
+                            href={contact()}
+                            className="hover:text-ember-gold"
+                        >
+                            Contact
+                        </Link>
                     </nav>
                     <div className="flex flex-col gap-2.5 text-[15px]">
                         <span className="font-bold text-ember-cream">
@@ -58,12 +65,39 @@ export function SiteFooter() {
                         >
                             (555) 012-3456
                         </a>
-                        <span>Mon–Sun · from 12 pm</span>
+                        {hours.map((h) => (
+                            <span key={h}>{h}</span>
+                        ))}
                     </div>
                 </div>
                 <div className="flex flex-wrap justify-between gap-3 border-t border-[#2B2622] pt-6 text-[13px] text-[#A89A88]">
                     <span>© {year} Ember House. All rights reserved.</span>
-                    <span>All meat is halal. Ask us about allergens.</span>
+                    <nav aria-label="Policies" className="flex flex-wrap gap-4">
+                        <Link
+                            href={policies('privacy')}
+                            className="hover:text-ember-gold"
+                        >
+                            Privacy
+                        </Link>
+                        <Link
+                            href={policies('terms')}
+                            className="hover:text-ember-gold"
+                        >
+                            Terms
+                        </Link>
+                        <Link
+                            href={policies('refunds')}
+                            className="hover:text-ember-gold"
+                        >
+                            Refunds
+                        </Link>
+                        <Link
+                            href={policies('allergens')}
+                            className="hover:text-ember-gold"
+                        >
+                            Allergens
+                        </Link>
+                    </nav>
                 </div>
             </div>
         </footer>

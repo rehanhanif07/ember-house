@@ -6,6 +6,7 @@ use App\Enums\DishStatus;
 use App\Enums\DishTag;
 use App\Models\Category;
 use App\Models\Dish;
+use App\Operations\Operations;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,17 +15,17 @@ class HomeController extends Controller
 {
     private const FEATURED = 9;
 
-    private const DEALS = 3;
+    private const DEALS = 6;
 
-    public function __invoke(): Response
+    public function __invoke(Operations $operations): Response
     {
         $dishes = Dish::query()
             ->where('status', DishStatus::Available->value)
             ->whereHas('category', fn ($q) => $q->where('is_visible', true))
-            ->with('category')
+            ->with(['category', 'dealItems.dish.category'])
             ->get();
 
-        $deals = $dishes->filter(fn (Dish $d) => $d->hasTag(DishTag::Deal))
+        $deals = $dishes->filter(fn (Dish $d) => $d->hasTag(DishTag::Deal) && $d->show_on_home && $d->missingDealItem() === null)
             ->sortBy(fn (Dish $d) => [$d->category->position, $d->position])
             ->take(self::DEALS)
             ->values();
@@ -49,10 +50,10 @@ class HomeController extends Controller
                 'cityLine' => config('ember.city_line'),
                 'phone' => config('ember.phone'),
                 'email' => config('ember.email'),
-                'hours' => config('ember.hours'),
+                'hours' => $operations->hours(),
                 'founded' => config('ember.founded'),
             ],
-            'freeDeliveryOver' => (float) config('ember.delivery.free_over'),
+            'freeDeliveryOver' => (float) $operations->get('free_over'),
             'reviews' => config('ember.reviews'),
         ]);
     }

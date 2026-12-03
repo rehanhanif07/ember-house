@@ -7,23 +7,31 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Http\Requests\Checkout\PlaceOrderRequest;
+use App\Loyalty\EmberClub;
 use App\Models\Address;
+use App\Models\OnlineOrdering;
 use App\Models\Order;
 use App\Models\User;
+use App\Operations\Operations;
+use App\Ordering\OrderWindows;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class PlaceOrder
 {
-    public function __construct(private CheckoutCalculator $calculator) {}
+    public function __construct(private CheckoutCalculator $calculator, private OrderWindows $windows, private EmberClub $club, private Operations $operations) {}
 
     /** @throws ValidationException when the cart, time, promo or payment can't be accepted */
     public function handle(User $user, PlaceOrderRequest $request): Order
     {
+        if ($user->blocked_at) {
+            throw ValidationException::withMessages(['payment_method' => 'We can’t take online orders from this account. Please call us.']);
+        }
+
         $fulfilment = $request->fulfilment();
         $timing = $request->timing();
         $payment = PaymentMethod::from($request->validated('payment_method'));
-        $quote = $this->calculator->quote($user, $request->lines(), $fulfilment, $timing, $request->validated('promo_code'), $request->tipPercent());
+        $quote = $this->calculator->quote($user, $request->lines(), $fulfilment, $timing, $request->validated('promo_code'), $request->tipPercent(), $request->validated('reward'));
 
         $errors = $quote['errors'];
 
@@ -31,12 +39,16 @@ class PlaceOrder
             $errors['promo_code'] = $quote['promoError'];
         }
 
-        if ($quote['timeProblem']) {
-            $errors['scheduled_minutes'] = $quote['timeProblem'];
+        if ($quote['rewardError']) {
+            $errors['reward'] = $quote['rewardError'];
         }
 
-        if ($payment === PaymentMethod::Cash && $quote['total'] > (float) config('ember.checkout.cash_limit') && $fulfilment === Fulfilment::Delivery) {
-            $errors['payment_method'] = 'Cash on delivery is available for orders up to $'.number_format((float) config('ember.checkout.cash_limit'), 2).'. Please pay by card.';
+        if ($quote['minimumProblem']) {
+            $errors['minimum'] = $quote['minimumProblem'];
+        }
+
+        if ($quote['timeProblem']) {
+            $errors['scheduled_minutes'] = $quote['timeProblem'];
         }
 
         if ($errors !== []) {
@@ -44,10 +56,17 @@ class PlaceOrder
         }
 
         return DB::transaction(function () use ($user, $request, $fulfilment, $timing, $payment, $quote) {
+            $this->holdWindow($timing);
+            $this->holdReward($user, $quote['reward']);
+
             $address = null;
 
             if ($fulfilment === Fulfilment::Delivery) {
                 $address = $this->deliveryAddress($user, $request);
+
+                if (! $this->operations->deliversTo($address->postcode)) {
+                    throw ValidationException::withMessages(['delivery_area' => "Sorry, we don’t deliver to {$address->postcode} yet. You can choose pickup instead."]);
+                }
             }
 
             if ($user->phone !== $request->validated('phone')) {
@@ -58,6 +77,7 @@ class PlaceOrder
                 'status' => $payment === PaymentMethod::Card ? OrderStatus::AwaitingPayment : OrderStatus::Received,
                 'fulfilment' => $fulfilment,
                 'scheduled_for' => $timing->scheduledFor?->utc(),
+                'extra_minutes' => $timing->isAsap() ? OnlineOrdering::current()->extra_minutes : 0,
                 'contact_name' => $user->name,
                 'contact_phone' => $request->validated('phone'),
                 'contact_email' => $user->email,
@@ -68,6 +88,10 @@ class PlaceOrder
                 'payment_status' => PaymentStatus::Unpaid,
                 'promo_code_id' => $quote['promo']['id'] ?? null,
                 'promo_code' => $quote['promo']['code'] ?? null,
+                'reward_key' => $quote['reward']['key'] ?? null,
+                'reward_name' => $quote['reward']['name'] ?? null,
+                'reward_points' => $quote['reward']['points'] ?? 0,
+                'reward_value' => $quote['rewardValue'],
                 'subtotal' => $quote['subtotal'],
                 'discount' => $quote['discount'],
                 'delivery_fee' => $quote['deliveryFee'],
@@ -91,8 +115,44 @@ class PlaceOrder
                 ]);
             }
 
+            $this->club->redeem($order);
+
             return $order->refresh();
         });
+    }
+
+    /** One order at a time per day, so two customers can't both take the last place in a window. */
+    private function holdWindow(OrderTiming $timing): void
+    {
+        if ($timing->isAsap()) {
+            return;
+        }
+
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('order-window:'.$timing->scheduledFor->toDateString())]);
+        }
+
+        if ($problem = $this->windows->problem($timing)) {
+            throw ValidationException::withMessages(['scheduled_minutes' => $problem]);
+        }
+    }
+
+    /**
+     * Two orders at the same moment can't spend the same points or treat.
+     *
+     * @param  array{key: string, name: string, points: int, value: float}|null  $reward
+     */
+    private function holdReward(User $user, ?array $reward): void
+    {
+        if (! $reward) {
+            return;
+        }
+
+        User::query()->whereKey($user->id)->lockForUpdate()->first();
+
+        if ($this->club->find($user, $reward['key']) !== $reward) {
+            throw ValidationException::withMessages(['reward' => 'That reward isn’t available any more.']);
+        }
     }
 
     private function deliveryAddress(User $user, PlaceOrderRequest $request): Address

@@ -23,9 +23,9 @@ class SendUserHome implements LoginResponse, RegisterResponse, TwoFactorLoginRes
     {
         return match (true) {
             // Kitchen staff go straight to the kitchen display.
-            $user?->hasRole('kitchen') === true => '/staff/kitchen',
+            $user?->hasRole('kitchen') === true && $user->can(Ability::KitchenView->value) => '/staff/kitchen',
             // Front-of-house staff go to the orders board.
-            $user?->hasRole('staff') === true => '/staff/orders',
+            $user?->hasRole('staff') === true && $user->can(Ability::OrdersManage->value) => '/staff/orders',
             $user?->can(Ability::DashboardAccess->value) === true => '/admin',
             default => '/menu',
         };

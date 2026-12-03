@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Account;
 
+use App\Concerns\SavesBirthday;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -9,6 +10,8 @@ use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
+    use SavesBirthday;
+
     public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -28,6 +31,11 @@ class ProfileController extends Controller
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
         ]);
+
+        // Only when the form sent it, so other callers don't clear it.
+        if ($request->has('birth_month')) {
+            $this->setBirthday($user, $this->birthdayFrom($request->only('birth_month', 'birth_day')));
+        }
 
         // A new email address has to be verified again.
         if ($user->isDirty('email')) {

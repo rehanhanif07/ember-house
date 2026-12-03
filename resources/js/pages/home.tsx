@@ -579,8 +579,8 @@ export default function Home({
                         </SectionTitle>
                         <p className="max-w-[480px] text-lg leading-[1.7] text-[#CFC4B4]">
                             Book a table for dinner with friends, a family
-                            get-together or a birthday. For groups larger than
-                            8, call us and we’ll plan it with you.
+                            get-together or a birthday. For bigger groups, call
+                            us and we’ll plan it with you.
                         </p>
                         <img
                             src="/images/home/candlelit-table.jpg"

@@ -45,11 +45,13 @@ class DishForm
                             ->required()
                             ->numeric()->minValue(0)
                             ->prefix('$')
-                            ->helperText('Starting price. Option choices add on top.'),
+                            ->disabled(fn (?Dish $record) => $record?->dealItems()->exists() ?? false)
+                            ->helperText(fn (?Dish $record) => $record?->dealItems()->exists() ? 'Set in Deals & promos.' : 'Starting price. Option choices add on top.'),
                         TextInput::make('compare_at_price')
                             ->label('Original price')
                             ->numeric()->minValue(0)
                             ->prefix('$')
+                            ->disabled(fn (?Dish $record) => $record?->dealItems()->exists() ?? false)
                             ->helperText('Deals: what it costs separately. Shows “Save $X”.')
                             ->gt('price'),
                     ]),
@@ -60,17 +62,11 @@ class DishForm
                             Select::make('optionGroups')
                                 ->hiddenLabel()
                                 ->multiple()
-                                ->relationship('optionGroups', 'name')
+                                ->relationship('optionGroups', 'name', fn ($query) => $query->whereNull('option_groups.deal_item_id'))
                                 ->getOptionLabelFromRecordUsing(fn (OptionGroup $record) => $record->name.' — '.$record->rule())
                                 ->preload()
                                 ->searchable()
-                                ->saveRelationshipsUsing(function (Dish $record, ?array $state) {
-                                    $record->optionGroups()->sync(
-                                        collect($state ?? [])->values()
-                                            ->mapWithKeys(fn ($id, $i) => [$id => ['position' => $i + 1]])
-                                            ->all()
-                                    );
-                                }),
+                                ->saveRelationshipsUsing(fn (Dish $record, ?array $state) => $record->syncOptionGroups($state ?? [])),
                         ]),
 
                     Section::make('Allergens')->schema([

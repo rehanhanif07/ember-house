@@ -5,18 +5,37 @@ use App\Http\Controllers\Account\AddressController;
 use App\Http\Controllers\Account\CancelOrderController;
 use App\Http\Controllers\Account\ProfileController as AccountProfileController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FavouriteController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PolicyController;
 use App\Http\Controllers\ReservationController;
+use App\Http\Controllers\Staff\AvailabilityController;
 use App\Http\Controllers\Staff\KitchenController;
 use App\Http\Controllers\Staff\OrdersBoardController;
+use App\Http\Controllers\Staff\TodayController;
+use App\Http\Controllers\TeamInviteController;
+use App\Support\Policies;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 
 Route::get('menu', MenuController::class)->name('menu');
+
+Route::get('contact', [ContactController::class, 'show'])->name('contact');
+Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.send');
+Route::post('broken-link', [ContactController::class, 'brokenLink'])->middleware('throttle:10,1')->name('contact.brokenLink');
+
+Route::redirect('policies', '/policies/privacy');
+Route::get('policies/{policy}', PolicyController::class)->whereIn('policy', Policies::NAMES)->name('policies');
+
+// Team invitations: signed links that expire and work once.
+Route::middleware(['signed', 'throttle:20,1'])->group(function () {
+    Route::get('team/invite/{user}/{stamp}', [TeamInviteController::class, 'show'])->whereNumber('stamp')->name('team.invite');
+    Route::post('team/invite/{user}/{stamp}', [TeamInviteController::class, 'store'])->whereNumber('stamp')->name('team.invite.accept');
+});
 
 // Anyone can look at free tables; booking needs an account.
 Route::get('reservations', [ReservationController::class, 'create'])->name('reservations.create');
@@ -62,14 +81,33 @@ Route::middleware(['auth', 'can:kitchen.view'])->prefix('staff')->name('staff.')
     Route::post('kitchen/{order}/bump', [KitchenController::class, 'bump'])->name('kitchen.bump');
 });
 
+// Menu & slots. Everyone on the floor and in the kitchen can mark dishes sold out.
+Route::middleware(['auth', 'can:menu.sold-out'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('availability', AvailabilityController::class)->name('availability');
+    Route::post('availability/dishes/{dish}', [AvailabilityController::class, 'dish'])->name('availability.dish');
+});
+
+// Today: scheduled orders and bookings. Owner, Manager and Staff.
+Route::middleware(['auth', 'can:orders.manage', 'can:reservations.check-in'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('today', TodayController::class)->name('today');
+    Route::post('today/bookings/{reservation}', [TodayController::class, 'booking'])->name('today.booking');
+});
+
 // Orders board. Owner, Manager and Staff.
 Route::middleware(['auth', 'can:orders.manage'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('orders', OrdersBoardController::class)->name('orders');
     Route::post('orders/{order}/accept', [OrdersBoardController::class, 'accept'])->name('orders.accept');
     Route::post('orders/{order}/reject', [OrdersBoardController::class, 'reject'])->name('orders.reject');
     Route::post('orders/{order}/ready', [OrdersBoardController::class, 'ready'])->name('orders.ready');
-    Route::post('orders/{order}/rider', [OrdersBoardController::class, 'assignRider'])->name('orders.rider');
+    Route::post('orders/{order}/rider', [OrdersBoardController::class, 'assignRider'])->middleware('can:deliveries.assign')->name('orders.rider');
     Route::post('orders/{order}/complete', [OrdersBoardController::class, 'complete'])->name('orders.complete');
+
+    Route::post('availability/online', [AvailabilityController::class, 'online'])->name('availability.online');
+    Route::post('availability/slots', [AvailabilityController::class, 'slot'])->name('availability.slot');
+    Route::post('availability/riders/{rider}', [AvailabilityController::class, 'rider'])->name('availability.rider');
 });
 
 require __DIR__.'/settings.php';
+
+// Unknown addresses go through the web middleware, so the not-found page knows who's signed in.
+Route::fallback(fn () => abort(404));

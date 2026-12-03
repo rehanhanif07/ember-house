@@ -4,6 +4,7 @@ namespace App\Checkout;
 
 use App\Enums\DishStatus;
 use App\Enums\SelectionType;
+use App\Models\DealItem;
 use App\Models\Dish;
 use App\Models\OptionChoice;
 use App\Models\OptionGroup;
@@ -24,7 +25,7 @@ class CartPricer
     {
         $dishes = Dish::query()
             ->whereKey(collect($lines)->pluck('dishId')->unique()->all())
-            ->with(['category', 'optionGroups.choices'])
+            ->with(['category', 'optionGroups.choices.dish.category', 'dealItems.dish.category'])
             ->get()
             ->keyBy('id');
 
@@ -47,9 +48,11 @@ class CartPricer
                 $errors["lines.$i"] = "{$dish->name} is sold out today. Please remove it.";
             } elseif (! $dish->isOrderableAt($at)) {
                 $errors["lines.$i"] = "{$dish->name} isn’t served at the time you chose".($dish->availability_label ? " ({$dish->availability_label})" : '').'.';
+            } elseif ($missing = $dish->missingDealItem($at)) {
+                $errors["lines.$i"] = "{$dish->name} includes {$missing}, which isn’t available for the time you chose.";
             } elseif ($qty < 1 || $qty > $maxQty) {
                 $errors["lines.$i"] = "You can order between 1 and {$maxQty} of each dish.";
-            } elseif ($problem = $this->choiceProblem($dish, $line['choiceIds'] ?? [])) {
+            } elseif ($problem = $this->choiceProblem($dish, $line['choiceIds'] ?? [], $at)) {
                 $errors["lines.$i"] = "{$dish->name}: {$problem}";
             }
 
@@ -66,7 +69,8 @@ class CartPricer
                 'image' => $dish->image_url,
                 'unitPrice' => $unit,
                 'quantity' => $qty,
-                'choices' => $chosen->values()->all(),
+                // The set dishes in a deal come first, so the kitchen and the receipt list them.
+                'choices' => [...$this->included($dish), ...$chosen->values()->all()],
                 'note' => filled($line['note'] ?? null) ? trim($line['note']) : null,
                 'lineTotal' => round($unit * $qty, 2),
             ];
@@ -78,6 +82,14 @@ class CartPricer
             'subtotal' => round(collect($items)->sum('lineTotal'), 2),
             'count' => (int) collect($items)->sum('quantity'),
         ];
+    }
+
+    /** @return array<int, array{group: string, name: string, price: float}> no id: there was nothing to choose */
+    private function included(Dish $dish): array
+    {
+        return $dish->dealItems->whereNotNull('dish_id')
+            ->map(fn (DealItem $item) => ['group' => 'Included', 'name' => $item->label(), 'price' => 0.0])
+            ->values()->all();
     }
 
     /**
@@ -99,7 +111,7 @@ class CartPricer
     }
 
     /** @param  array<int, int>  $choiceIds */
-    private function choiceProblem(Dish $dish, array $choiceIds): ?string
+    private function choiceProblem(Dish $dish, array $choiceIds, CarbonInterface $at): ?string
     {
         $known = $dish->optionGroups->flatMap->choices->keyBy('id');
 
@@ -110,8 +122,8 @@ class CartPricer
                 return 'one of your choices is no longer offered. Please remove it and add it again.';
             }
 
-            if (! $choice->is_available) {
-                return "{$choice->name} is sold out. Please remove it and choose again.";
+            if (! $choice->isOffered() || ($choice->dish && ! $choice->dish->isOrderableAt($at))) {
+                return "{$choice->name} isn’t available. Please remove it and choose again.";
             }
         }
 

@@ -1,7 +1,9 @@
-import { Link } from '@inertiajs/react';
-import { Heart, MapPin, Receipt, Utensils } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { Cake, Heart, MapPin, Receipt, Star, Utensils } from 'lucide-react';
 import type { ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { earnText } from '@/lib/club';
+import type { ClubOffer } from '@/lib/club';
 import { home } from '@/routes';
 
 type Panel = 'signin' | 'join';
@@ -67,6 +69,40 @@ const PANELS: Record<
     },
 };
 
+/** The sign-up panel while the Ember Club is on, with its current rules. */
+function joinClub(club: ClubOffer): (typeof PANELS)[Panel] {
+    const treat = club.treat
+        ? [
+              {
+                  icon: <Cake className="size-[18px]" strokeWidth={2.2} />,
+                  title: 'A treat on your birthday',
+                  detail: club.treat,
+              },
+          ]
+        : [];
+
+    return {
+        heading: (
+            <>
+                Join the{' '}
+                <em className="font-normal text-ember-flame">Ember Club</em>
+            </>
+        ),
+        perks: [
+            {
+                icon: <Star className="size-[18px]" strokeWidth={2.2} />,
+                title: earnText(club),
+                detail:
+                    club.welcome > 0
+                        ? `${club.welcome} welcome points when you verify your email`
+                        : 'Spend them on rewards at checkout',
+            },
+            ...treat,
+            ...PANELS.join.perks.slice(0, 4 - treat.length - 1),
+        ],
+    };
+}
+
 /**
  * Sign in, create account and the other account screens: a photo panel with what an
  * account gives you, and the form on the right. On phones the panel shrinks to a header.
@@ -82,7 +118,8 @@ export default function AuthLayout({
     panel?: Panel;
     children: ReactNode;
 }) {
-    const content = PANELS[panel];
+    const club = usePage().props.club as ClubOffer | null | undefined;
+    const content = panel === 'join' && club ? joinClub(club) : PANELS[panel];
 
     return (
         <div className="flex min-h-screen flex-col bg-ember-cream font-sans text-ember-charcoal lg:flex-row">

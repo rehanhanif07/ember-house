@@ -5,12 +5,17 @@ namespace App\Support;
 use App\Enums\Allergen;
 use App\Enums\DishStatus;
 use App\Enums\DishTag;
+use App\Enums\Fulfilment;
 use App\Enums\SelectionType;
 use App\Models\Category;
+use App\Models\DealItem;
 use App\Models\Dish;
+use App\Models\OnlineOrdering;
 use App\Models\OptionChoice;
 use App\Models\OptionGroup;
 use App\Models\User;
+use App\Operations\Operations;
+use App\Ordering\OrderWindows;
 use Carbon\CarbonImmutable;
 
 /**
@@ -25,7 +30,8 @@ class MenuCatalog
         $categories = Category::query()
             ->visible()
             ->ordered()
-            ->with(['dishes' => fn ($query) => $query->onMenu()->with('optionGroups:id')])
+            ->with(['dishes' => fn ($query) => $query->onMenu()->where(fn ($shown) => $shown->where('show_on_menu', true)->orWhere('show_on_home', true))
+                ->with(['optionGroups:id', 'dealItems.dish.category'])])
             ->get()
             ->filter(fn (Category $category) => $category->dishes->isNotEmpty())
             ->values();
@@ -34,7 +40,7 @@ class MenuCatalog
 
         $groups = OptionGroup::query()
             ->whereKey($groupIds)
-            ->with('choices')
+            ->with('choices.dish.category')
             ->get();
 
         $special = $categories->flatMap->dishes->first(fn (Dish $d) => $d->is_special && $d->status === DishStatus::Available);
@@ -74,7 +80,10 @@ class MenuCatalog
             'compareAtPrice' => $dish->compare_at_price !== null ? (float) $dish->compare_at_price : null,
             'image' => $dish->image_url,
             'prepMinutes' => $dish->prep_minutes,
-            'soldOut' => $dish->status === DishStatus::SoldOut,
+            'soldOut' => $dish->status === DishStatus::SoldOut || $dish->missingDealItem() !== null,
+            // Homepage-only deals open from their link but aren't in the list.
+            'listed' => $dish->show_on_menu,
+            'included' => $dish->dealItems->map(fn (DealItem $i) => $i->label())->all(),
             'tags' => $dish->tags?->map(fn (DishTag $t) => $t->value)->values()->all() ?? [],
             'allergens' => $dish->allergens?->map(fn (Allergen $a) => $a->label())->values()->all() ?? [],
             'allergenNote' => $dish->allergen_note,
@@ -101,7 +110,7 @@ class MenuCatalog
                 'note' => $c->note,
                 'price' => (float) $c->price,
                 'isDefault' => (bool) $c->is_default,
-                'available' => (bool) $c->is_available,
+                'available' => $c->isOffered(),
             ])->all(),
         ];
     }
@@ -128,20 +137,25 @@ class MenuCatalog
     {
         $now = CarbonImmutable::now(config('ember.timezone'));
         $o = config('ember.ordering');
+        $online = OnlineOrdering::current();
+        $operations = app(Operations::class);
 
         return [
             'today' => $now->toDateString(),
             'nowMinutes' => $now->hour * 60 + $now->minute,
-            'opens' => $o['opens'],
-            'lastOrder' => $o['last_order'],
-            'slotMinutes' => $o['slot_minutes'],
+            // First and last order time per day from today; null when there's no ordering.
+            'days' => array_map(fn (int $i) => $operations->orderingOn($now->startOfDay()->addDays($i)), range(0, (int) $o['schedule_days'])),
+            'slots' => ['delivery' => $operations->slotMinutes(Fulfilment::Delivery), 'pickup' => $operations->slotMinutes(Fulfilment::Pickup)],
             'scheduleDays' => $o['schedule_days'],
-            'scheduleLeadMinutes' => $o['schedule_lead_minutes'],
+            'scheduleLeadMinutes' => (int) $operations->get('notice'),
             'asapLeadMinutes' => $o['asap_lead_minutes'],
-            'deliveryFee' => (float) config('ember.delivery.fee'),
-            'freeDeliveryOver' => (float) config('ember.delivery.free_over'),
-            'deliveryEta' => config('ember.delivery.eta'),
-            'pickupEta' => config('ember.pickup.eta'),
+            'deliveryFee' => (float) $operations->get('delivery_fee'),
+            'freeDeliveryOver' => (float) $operations->get('free_over'),
+            'deliveryEta' => $online->quoted(config('ember.delivery.eta')),
+            'pickupEta' => $online->quoted(config('ember.pickup.eta')),
+            'paused' => $online->isPaused(),
+            'windowMinutes' => OrderWindows::length(),
+            'closedWindows' => app(OrderWindows::class)->closedFrom($now, (int) $o['schedule_days'] + 1),
         ];
     }
 }

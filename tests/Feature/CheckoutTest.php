@@ -201,11 +201,13 @@ class CheckoutTest extends TestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
-    public function test_cash_on_delivery_has_a_limit(): void
+    public function test_cash_on_delivery_works_for_orders_over_fifty_dollars(): void
     {
         $this->actingAs($this->customer)
             ->post('/checkout', $this->order(['lines' => [['dishId' => $this->burger->id, 'choiceIds' => [$this->double], 'qty' => 3]]]))
-            ->assertSessionHasErrors('payment_method');
+            ->assertSessionHasNoErrors();
+
+        $this->assertGreaterThan(50, (float) Order::query()->sole()->total);
     }
 
     public function test_promo_codes_are_checked_again_when_the_order_is_placed(): void

@@ -17,7 +17,7 @@ class CancelOrderController extends Controller
     {
         Gate::authorize('rate', $order); // the customer's own order
 
-        $cutOff = now()->addHours((int) config('ember.reservations.free_cancel_hours'));
+        $cutOff = now()->addHours((int) config('ember.ordering.free_cancel_hours'));
 
         if ($order->scheduled_for === null || $order->status !== OrderStatus::Received || $order->scheduled_for->lte($cutOff)) {
             return back()->withErrors(['order' => 'This order can no longer be cancelled online. Please call us.']);

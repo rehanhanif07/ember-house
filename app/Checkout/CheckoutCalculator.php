@@ -3,8 +3,12 @@
 namespace App\Checkout;
 
 use App\Enums\Fulfilment;
+use App\Loyalty\EmberClub;
+use App\Models\OnlineOrdering;
 use App\Models\PromoCode;
 use App\Models\User;
+use App\Operations\Operations;
+use App\Ordering\OrderWindows;
 
 /**
  * Works out what an order costs: priced items, promo, fees, tax and tip.
@@ -12,13 +16,13 @@ use App\Models\User;
  */
 class CheckoutCalculator
 {
-    public function __construct(private CartPricer $pricer) {}
+    public function __construct(private CartPricer $pricer, private OrderWindows $windows, private EmberClub $club, private Operations $operations) {}
 
     /**
      * @param  array<int, array{dishId: int, choiceIds?: array<int, int>, qty: int, note?: string|null}>  $lines
      * @return array<string, mixed>
      */
-    public function quote(User $user, array $lines, Fulfilment $fulfilment, OrderTiming $timing, ?string $promoCode, int $tipPercent): array
+    public function quote(User $user, array $lines, Fulfilment $fulfilment, OrderTiming $timing, ?string $promoCode, int $tipPercent, ?string $rewardKey = null): array
     {
         $cart = $this->pricer->price($lines, $timing->menuMoment);
         $subtotal = $cart['subtotal'];
@@ -42,14 +46,35 @@ class CheckoutCalculator
             }
         }
 
+        // A reward comes off the food that's left after the promo.
+        $reward = null;
+        $rewardError = null;
+
+        if (filled($rewardKey)) {
+            $reward = $this->club->find($user, $rewardKey);
+
+            if (! $reward) {
+                $rewardError = 'That reward isn’t available any more.';
+            } elseif ($subtotal - $discount <= 0) {
+                $reward = null;
+                $rewardError = 'There’s nothing left to use a reward on.';
+            }
+        }
+
+        $rewardValue = $reward ? round(min($reward['value'], $subtotal - $discount), 2) : 0.0;
+        $food = round(max(0, $subtotal - $discount - $rewardValue), 2);
+
         $delivery = $fulfilment === Fulfilment::Delivery;
-        $freeDelivery = $subtotal >= (float) config('ember.delivery.free_over');
-        $deliveryFee = $delivery && $count > 0 && ! $freeDelivery ? (float) config('ember.delivery.fee') : 0.0;
-        $serviceFee = $count > 0 ? (float) $c['service_fee'] : 0.0;
-        $tax = round(max(0, $subtotal - $discount) * (float) $c['tax_rate'], 2);
+        $freeDelivery = $subtotal >= (float) $this->operations->get('free_over');
+        $deliveryFee = $delivery && $count > 0 && ! $freeDelivery ? (float) $this->operations->get('delivery_fee') : 0.0;
+        $serviceFee = $count > 0 ? (float) $this->operations->get('service_fee') : 0.0;
+        $tax = round($food * (float) $this->operations->get('tax') / 100, 2);
         $tipPercent = $delivery && in_array($tipPercent, $c['tip_percentages'], true) ? $tipPercent : 0;
         $tip = round($subtotal * $tipPercent / 100, 2);
-        $largeOrder = $subtotal >= (float) $c['large_order_subtotal'] || $count >= (int) $c['large_order_items'];
+        $largeOrder = $subtotal >= (float) $this->operations->get('large_amount') || $count >= (int) $c['large_order_items'];
+
+        $minimum = (float) $this->operations->get('min_order');
+        $total = round($food + $deliveryFee + $serviceFee + $tax + $tip, 2);
 
         return [
             'items' => $cart['items'],
@@ -59,15 +84,24 @@ class CheckoutCalculator
             'promo' => $promo ? ['id' => $promo->id, 'code' => $promo->code, 'summary' => $promo->summary()] : null,
             'promoError' => $promoError,
             'discount' => $discount,
+            'reward' => $reward,
+            'rewardError' => $rewardError,
+            'rewardValue' => $rewardValue,
+            'pointsEarned' => $this->club->pointsFor($food, $total, $user),
             'deliveryFee' => $deliveryFee,
             'freeDelivery' => $delivery && $freeDelivery,
             'serviceFee' => $serviceFee,
             'tax' => $tax,
             'tipPercent' => $tipPercent,
             'tip' => $tip,
-            'total' => round($subtotal - $discount + $deliveryFee + $serviceFee + $tax + $tip, 2),
+            'total' => $total,
             'largeOrder' => $largeOrder,
-            'timeProblem' => $timing->problem($largeOrder),
+            'minimumProblem' => $delivery && $count > 0 && $subtotal < $minimum
+                ? 'Delivery orders start at $'.number_format($minimum, 2).'. Add a little more, or choose pickup.'
+                : null,
+            'timeProblem' => OnlineOrdering::current()->isPaused()
+                ? 'Online ordering is paused right now. Please try again a little later.'
+                : $timing->problem($largeOrder, $fulfilment) ?? $this->windows->problem($timing),
         ];
     }
 }

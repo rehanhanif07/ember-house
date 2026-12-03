@@ -7,7 +7,9 @@ use App\Checkout\PlaceOrder;
 use App\Enums\PaymentMethod;
 use App\Http\Requests\Checkout\PlaceOrderRequest;
 use App\Http\Requests\Checkout\QuoteRequest;
+use App\Loyalty\EmberClub;
 use App\Models\Address;
+use App\Operations\Operations;
 use App\Support\MenuCatalog;
 use App\Support\Payments;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +20,7 @@ use Inertia\Response;
 
 class CheckoutController extends Controller
 {
-    public function show(Request $request, MenuCatalog $catalog): Response
+    public function show(Request $request, MenuCatalog $catalog, EmberClub $club, Operations $operations): Response
     {
         $user = $request->user();
         $c = config('ember.checkout');
@@ -31,15 +33,17 @@ class CheckoutController extends Controller
                 'line' => $a->oneLine(),
                 'instructions' => $a->instructions,
             ]),
+            'club' => $club->card($user),
+            'rewards' => $club->rewardsFor($user),
             'ordering' => $catalog->ordering(),
             'checkout' => [
                 'tipPercentages' => $c['tip_percentages'],
                 'defaultTip' => $c['default_tip'],
-                'cashLimit' => (float) $c['cash_limit'],
+                'cashChangeUpTo' => (float) $c['cash_change_up_to'],
                 'cardEnabled' => Payments::cardEnabled(),
-                'largeOrderSubtotal' => (float) $c['large_order_subtotal'],
+                'largeOrderSubtotal' => (float) $operations->get('large_amount'),
                 'largeOrderItems' => (int) $c['large_order_items'],
-                'largeOrderLeadHours' => (int) $c['large_order_lead_hours'],
+                'largeOrderLeadHours' => (int) $operations->get('large_hours'),
             ],
             'restaurant' => ['address' => config('ember.address'), 'phone' => config('ember.phone')],
         ]);
@@ -55,6 +59,7 @@ class CheckoutController extends Controller
             $request->timing(),
             $request->validated('promo_code'),
             $request->tipPercent(),
+            $request->validated('reward'),
         );
 
         unset($quote['promo']['id']);
@@ -65,6 +70,8 @@ class CheckoutController extends Controller
     public function store(PlaceOrderRequest $request, PlaceOrder $placeOrder): RedirectResponse
     {
         $order = $placeOrder->handle($request->user(), $request);
+        // Card orders get theirs once they're paid.
+        $order->sendConfirmation();
 
         return $order->payment_method === PaymentMethod::Card
             ? to_route('orders.pay', $order)

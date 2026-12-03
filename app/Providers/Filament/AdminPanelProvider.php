@@ -2,19 +2,17 @@
 
 namespace App\Providers\Filament;
 
-use App\Enums\Ability;
+use App\Filament\InitialsAvatar;
+use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\NavigationItem;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Support\Icons\Heroicon;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
+use Filament\Support\Enums\Width;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -41,30 +39,18 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->font('DM Sans')
             ->darkMode(false)
-            ->navigationItems([
-                NavigationItem::make('Orders board')
-                    ->url('/staff/orders')
-                    ->icon(Heroicon::OutlinedRectangleGroup)
-                    ->group('Floor')
-                    ->sort(-3)
-                    ->visible(fn () => auth()->user()?->can(Ability::OrdersManage->value) ?? false),
-                NavigationItem::make('Kitchen display')
-                    ->url('/staff/kitchen')
-                    ->icon(Heroicon::OutlinedFire)
-                    ->group('Floor')
-                    ->sort(-2)
-                    ->visible(fn () => auth()->user()?->can(Ability::KitchenView->value) ?? false),
-            ])
+            ->brandLogo(fn () => view('filament.brand'))
+            ->brandLogoHeight('auto')
+            ->topbar(false)
+            ->userMenu(position: UserMenuPosition::Sidebar)
+            ->defaultAvatarProvider(InitialsAvatar::class)
+            ->sidebarWidth('260px')
+            ->maxContentWidth(Width::Full)
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.theme'))
+            ->renderHook(PanelsRenderHook::SIDEBAR_NAV_END, fn () => view('filament.sidebar-links'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
-            ->pages([
-                Dashboard::class,
-            ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

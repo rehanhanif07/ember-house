@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Reservation;
+use App\Reservations\BookingRules;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -21,7 +22,7 @@ class ReservationConfirmed extends Notification
         $r = $this->reservation;
         $when = $r->localStart()->format('l, F j \a\t g:i a');
         $guests = $r->party_size.' '.str('guest')->plural($r->party_size);
-        $hours = config('ember.reservations.free_cancel_hours');
+        $hours = app(BookingRules::class)->get('free_cancel_hours');
 
         $mail = (new MailMessage)
             ->subject("Your table is booked: {$when}")
@@ -32,7 +33,7 @@ class ReservationConfirmed extends Notification
 
         if ($r->hasCardHold()) {
             $mail->line("We’re holding your {$r->card_label}. Nothing has been charged. A no-show fee of $".number_format($r->noShowFeeTotal(), 2)
-                .' applies only if nobody arrives within '.config('ember.reservations.hold_table_minutes')." minutes and the booking wasn’t cancelled at least {$hours} hours before.");
+                .' applies only if nobody arrives within '.app(BookingRules::class)->get('hold_table_minutes')." minutes and the booking wasn’t cancelled at least {$hours} hours before.");
         }
 
         return $mail

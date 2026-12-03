@@ -36,7 +36,7 @@ class OrderTracking
             'minutesLeft' => $arrival && ! $finished ? max(0, (int) ceil($now->diffInMinutes($arrival, false))) : null,
             'progress' => $progress,
             'riderProgress' => $this->riderProgress($order, $now),
-            'cookingStarts' => $order->scheduled_for ? $this->clock(CarbonImmutable::parse($order->scheduled_for)->subMinutes(30)) : null,
+            'cookingStarts' => $order->scheduled_for ? $this->clock($order->cookingStartsAt()) : null,
             'live' => ! $finished && $order->status !== OrderStatus::AwaitingPayment,
         ];
     }
@@ -60,7 +60,7 @@ class OrderTracking
         $placed = $order->placed_at ?? $order->created_at;
         $minutes = (int) config($delivery ? 'ember.delivery.eta_minutes' : 'ember.pickup.eta_minutes');
 
-        return $placed ? CarbonImmutable::parse($placed)->addMinutes($minutes) : null;
+        return $placed ? CarbonImmutable::parse($placed)->addMinutes($minutes + $order->extra_minutes) : null;
     }
 
     /** 0–1 along the route, estimated from when the rider left. */

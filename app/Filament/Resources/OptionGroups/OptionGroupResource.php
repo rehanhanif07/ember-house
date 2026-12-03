@@ -13,7 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
+use Illuminate\Database\Eloquent\Builder;
 
 class OptionGroupResource extends Resource
 {
@@ -21,9 +21,9 @@ class OptionGroupResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Menu';
+    protected static ?int $navigationSort = 2;
 
-    protected static ?int $navigationSort = 3;
+    protected static ?string $navigationParentItem = 'Menu';
 
     protected static ?string $navigationLabel = 'Options & sizes';
 
@@ -32,6 +32,12 @@ class OptionGroupResource extends Resource
     protected static ?string $pluralModelLabel = 'Options & sizes';
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    /** The deals builder looks after its own groups. */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->whereNull('deal_item_id');
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -9,14 +9,17 @@ import {
     SubmitButton,
     fieldClass,
 } from '@/components/auth/auth-fields';
-import { login, register } from '@/routes';
+import { BirthdayFields } from '@/components/birthday-fields';
+import type { ClubOffer } from '@/lib/club';
+import { login, policies, register } from '@/routes';
 import { store } from '@/routes/register';
 
 type Props = {
     passwordRules: string;
+    club: ClubOffer | null;
 };
 
-export default function Register({ passwordRules }: Props) {
+export default function Register({ passwordRules, club }: Props) {
     const [password, setPassword] = useState('');
 
     return (
@@ -126,9 +129,32 @@ export default function Register({ passwordRules }: Props) {
                             <PasswordStrength password={password} />
                         </Field>
 
+                        {club?.treat && (
+                            <BirthdayFields
+                                error={errors.birthday}
+                                className={fieldClass(!!errors.birthday)}
+                            />
+                        )}
+
                         <div className="flex flex-col gap-1">
                             <Checkbox name="terms" invalid={!!errors.terms}>
-                                I agree to the terms and privacy policy.
+                                I agree to the{' '}
+                                <a
+                                    href={policies('terms').url}
+                                    target="_blank"
+                                    className="underline"
+                                >
+                                    terms
+                                </a>{' '}
+                                and{' '}
+                                <a
+                                    href={policies('privacy').url}
+                                    target="_blank"
+                                    className="underline"
+                                >
+                                    privacy policy
+                                </a>
+                                .
                             </Checkbox>
                             {errors.terms && (
                                 <span className="text-[13px] text-ember-danger">
@@ -160,6 +186,6 @@ export default function Register({ passwordRules }: Props) {
 Register.layout = {
     title: 'Create your account',
     description:
-        'Order faster, track deliveries and book tables. We only use your number for order updates.',
+        'Order faster, track deliveries and book tables. We only use your number to reach you about orders and bookings.',
     panel: 'join',
 };

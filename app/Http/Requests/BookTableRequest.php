@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Occasion;
 use App\Enums\Seating;
+use App\Reservations\BookingRules;
 use App\Reservations\CardHold;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,7 @@ class BookTableRequest extends FormRequest
         $needsCard = CardHold::requiredFor((int) $this->input('party_size'));
 
         return [
-            'party_size' => ['required', 'integer', 'min:1', 'max:'.config('ember.reservations.max_party')],
+            'party_size' => ['required', 'integer', 'min:1', 'max:'.app(BookingRules::class)->get('max_party')],
             'date' => ['required', 'date_format:Y-m-d'],
             'minutes' => ['required', 'integer', 'min:0', 'max:1439'],
             'seating' => ['required', Rule::enum(Seating::class)],
@@ -40,7 +41,7 @@ class BookTableRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'party_size.max' => 'For groups of 9 or more, please call us and we’ll plan it with you.',
+            'party_size.max' => 'For groups of '.(app(BookingRules::class)->get('max_party') + 1).' or more, please call us and we’ll plan it with you.',
             'minutes.required' => 'Pick a time to continue.',
             'contact_name.required' => 'Enter your name.',
             'contact_phone.required' => 'Enter a phone number so we can reach you.',
