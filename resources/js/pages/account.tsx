@@ -3,13 +3,18 @@ import {
     CalendarDays,
     CreditCard,
     Heart,
+    House,
     MapPin,
-    Plus,
-    Receipt,
-    Trash2,
+    ShoppingBag,
+    UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { ComponentProps, FormEvent, ReactNode } from 'react';
+import type {
+    ComponentProps,
+    ComponentType,
+    FormEvent,
+    ReactNode,
+} from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { BirthdayFields } from '@/components/birthday-fields';
 import type { BirthdayPart } from '@/components/birthday-fields';
@@ -141,14 +146,18 @@ type SavedCard = {
     default: boolean;
 };
 
-const TABS: { key: Tab; label: string }[] = [
-    { key: 'overview', label: 'Overview' },
-    { key: 'orders', label: 'Orders' },
-    { key: 'bookings', label: 'Bookings' },
-    { key: 'favorites', label: 'Favorites' },
-    { key: 'addresses', label: 'Addresses' },
-    { key: 'payments', label: 'Payment methods' },
-    { key: 'profile', label: 'Profile' },
+const TABS: {
+    key: Tab;
+    label: string;
+    icon: ComponentType<{ className?: string }>;
+}[] = [
+    { key: 'overview', label: 'Overview', icon: House },
+    { key: 'orders', label: 'Orders', icon: ShoppingBag },
+    { key: 'bookings', label: 'Bookings', icon: CalendarDays },
+    { key: 'favorites', label: 'Favorites', icon: Heart },
+    { key: 'addresses', label: 'Addresses', icon: MapPin },
+    { key: 'payments', label: 'Payment methods', icon: CreditCard },
+    { key: 'profile', label: 'Profile and settings', icon: UserRound },
 ];
 
 const dishHref = (slug: string) =>
@@ -170,15 +179,15 @@ export default function Account(props: Props) {
             <Head title="Your account" />
 
             <div className="bg-ember-charcoal text-ember-cream">
-                <div className="mx-auto flex max-w-[1240px] items-center gap-5 px-5 py-10 md:px-8 md:py-12">
+                <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-[22px] px-5 pt-10 pb-12 md:px-8">
                     <span
                         aria-hidden="true"
-                        className="flex size-16 shrink-0 items-center justify-center rounded-full bg-ember-gold text-xl font-bold text-ember-charcoal md:size-[72px]"
+                        className="flex size-16 shrink-0 items-center justify-center rounded-full bg-ember-gold font-display text-2xl font-semibold text-ember-charcoal md:size-[84px] md:text-[32px]"
                     >
                         {getInitials(profile.name)}
                     </span>
                     <div className="flex min-w-0 flex-col gap-1">
-                        <h1 className="font-display text-[34px] leading-tight font-semibold md:text-[44px]">
+                        <h1 className="font-display text-[34px] leading-[1.05] font-semibold md:text-[42px]">
                             Hi, {profile.firstName}
                         </h1>
                         <span className="truncate text-[15px] text-[#CFC4B4]">
@@ -192,11 +201,11 @@ export default function Account(props: Props) {
 
             <main
                 id="main"
-                className="mx-auto flex max-w-[1240px] flex-col gap-8 px-5 pt-8 pb-28 md:px-8 lg:flex-row lg:items-start"
+                className="mx-auto flex max-w-[1240px] flex-col gap-8 px-5 pt-9 pb-24 md:px-8 lg:flex-row lg:items-start"
             >
                 <nav
                     aria-label="Account"
-                    className="flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto pb-1 lg:w-[220px] lg:flex-col lg:overflow-visible"
+                    className="flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto pb-1 lg:sticky lg:top-6 lg:w-[260px] lg:flex-col lg:gap-1 lg:overflow-visible lg:rounded-[22px] lg:border lg:border-ember-line lg:bg-white lg:p-2.5"
                 >
                     {TABS.filter(
                         (t) => t.key !== 'payments' || props.cardsEnabled,
@@ -207,12 +216,21 @@ export default function Account(props: Props) {
                             aria-current={tab === t.key ? 'page' : undefined}
                             onClick={() => go(t.key)}
                             className={cn(
-                                'min-h-11 shrink-0 cursor-pointer rounded-full px-[18px] text-left text-[15px] font-bold whitespace-nowrap lg:rounded-2xl',
+                                'flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-left text-sm font-bold whitespace-nowrap lg:min-h-12 lg:w-full lg:gap-3 lg:rounded-[14px] lg:border-0 lg:text-[15px]',
                                 tab === t.key
-                                    ? 'bg-ember-charcoal text-ember-cream'
-                                    : 'text-ember-text hover:bg-white hover:text-ember-charcoal',
+                                    ? 'border-ember-charcoal bg-ember-charcoal text-ember-cream'
+                                    : 'border-[#DCCFBD] bg-white text-ember-charcoal hover:bg-ember-cream lg:font-medium',
                             )}
                         >
+                            <t.icon
+                                aria-hidden="true"
+                                className={cn(
+                                    'size-[18px] shrink-0',
+                                    tab === t.key
+                                        ? 'text-ember-gold'
+                                        : 'text-ember-link',
+                                )}
+                            />
                             {t.label}
                         </button>
                     ))}
@@ -252,105 +270,112 @@ function Overview({
 
     return (
         <div className="flex flex-col gap-8">
-            {liveOrder && (
-                <div className="flex flex-col gap-4 rounded-[28px] bg-ember-charcoal p-6 text-ember-cream md:p-7">
-                    <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-bold tracking-[2px] text-ember-gold uppercase">
-                            Order in progress
-                        </span>
-                        <span className="rounded-full bg-ember-flame px-3 py-1 text-[13px] font-bold text-ember-charcoal">
-                            {liveOrder.statusLabel}
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <Thumb src={liveOrder.image} size="lg" />
-                        <div className="flex min-w-0 flex-col gap-1">
-                            <span className="font-bold">
-                                {liveOrder.number} · {money(liveOrder.total)}
+            {(club || liveOrder) && (
+                <div className="grid gap-4 md:grid-cols-2">
+                    {club && (
+                        <section
+                            aria-label="Ember rewards"
+                            className="flex flex-col gap-3 rounded-3xl bg-ember-charcoal p-6 text-ember-cream"
+                        >
+                            <span className="flex items-center justify-between text-[13px] font-bold tracking-[1.5px] text-ember-gold uppercase">
+                                Ember rewards
+                                <AppLogoIcon className="size-[22px] text-ember-flame" />
                             </span>
-                            <span className="truncate text-sm text-[#CFC4B4]">
-                                {liveOrder.summary}
+                            <span className="font-display text-[40px] leading-none font-semibold">
+                                {club.points.toLocaleString('en-US')}{' '}
+                                <span className="text-lg text-[#CFC4B4]">
+                                    points
+                                </span>
                             </span>
-                        </div>
-                    </div>
-                    <Link
-                        href={showOrder(liveOrder.number)}
-                        className="self-start rounded-full bg-ember-cream px-5 py-3 font-bold text-ember-charcoal"
-                    >
-                        Track order
-                    </Link>
+                            <span
+                                aria-hidden="true"
+                                className="h-2 overflow-hidden rounded-full bg-[#3A352F]"
+                            >
+                                <span
+                                    className="block h-full rounded-full bg-ember-gold"
+                                    style={{
+                                        width: `${club.next?.percent ?? 100}%`,
+                                    }}
+                                />
+                            </span>
+                            <span className="text-sm text-[#E9DFD0]">
+                                {club.next
+                                    ? `${club.next.toGo.toLocaleString('en-US')} more points for “${club.next.name}”.`
+                                    : 'Enough points for every reward.'}{' '}
+                                {earnText(club)}.
+                            </span>
+                            {club.treat && (
+                                <span className="self-start rounded-full bg-ember-gold px-4 py-1.5 text-sm font-bold text-ember-charcoal">
+                                    {club.treat}
+                                </span>
+                            )}
+                        </section>
+                    )}
+                    {liveOrder && (
+                        <section
+                            aria-label="Order in progress"
+                            className="flex flex-col gap-3 rounded-3xl border-2 border-ember-flame bg-white p-5"
+                        >
+                            <div className="flex items-center justify-between gap-2.5">
+                                <span className="font-bold">
+                                    Order in progress
+                                </span>
+                                <StatusPill
+                                    status={liveOrder.status}
+                                    label={liveOrder.statusLabel}
+                                />
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <Thumb src={liveOrder.image} />
+                                <div className="flex min-w-0 flex-col gap-0.5">
+                                    <span className="text-sm font-bold">
+                                        {liveOrder.number} ·{' '}
+                                        {money(liveOrder.total)}
+                                    </span>
+                                    <span className="truncate text-[13px] text-ember-text">
+                                        {liveOrder.summary}
+                                    </span>
+                                </div>
+                            </div>
+                            <Link
+                                href={showOrder(liveOrder.number)}
+                                className="mt-auto flex h-12 items-center justify-center rounded-full bg-ember-flame font-bold text-ember-charcoal"
+                            >
+                                Track order
+                            </Link>
+                        </section>
+                    )}
                 </div>
             )}
 
-            {club && (
-                <section
-                    aria-label="Ember rewards"
-                    className="flex flex-col gap-3 rounded-[28px] bg-ember-charcoal p-6 text-ember-cream md:p-7"
-                >
-                    <span className="flex items-center justify-between text-[13px] font-bold tracking-[1.5px] text-ember-gold uppercase">
-                        Ember rewards
-                        <AppLogoIcon className="size-6 text-ember-flame" />
-                    </span>
-                    <span className="font-display text-[40px] leading-none font-semibold">
-                        {club.points.toLocaleString('en-US')}{' '}
-                        <span className="text-lg text-[#CFC4B4]">points</span>
-                    </span>
-                    <span
-                        aria-hidden="true"
-                        className="h-2 overflow-hidden rounded-full bg-[#3A352F]"
-                    >
-                        <span
-                            className="block h-full rounded-full bg-ember-gold"
-                            style={{ width: `${club.next?.percent ?? 100}%` }}
-                        />
-                    </span>
-                    <span className="text-sm text-[#E9DFD0]">
-                        {club.next
-                            ? `${club.next.toGo.toLocaleString('en-US')} more points for “${club.next.name}”.`
-                            : 'Enough points for every reward.'}{' '}
-                        {earnText(club)}. Use points at checkout.
-                    </span>
-                    {club.treat && (
-                        <span className="self-start rounded-full bg-ember-gold px-4 py-1.5 text-sm font-bold text-ember-charcoal">
-                            {club.treat}
-                        </span>
-                    )}
-                </section>
-            )}
-
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3">
                 <Tile
-                    icon={<Receipt className="size-5" />}
                     title="Orders"
                     detail={`${orderCount} ${orderCount === 1 ? 'order' : 'orders'}`}
                     onClick={() => go('orders')}
                 />
                 <Tile
-                    icon={<Heart className="size-5" />}
                     title="Favorites"
                     detail={`${favorites.length} saved ${favorites.length === 1 ? 'dish' : 'dishes'}`}
                     onClick={() => go('favorites')}
                 />
                 <Tile
-                    icon={<MapPin className="size-5" />}
                     title="Default address"
                     detail={
                         defaultAddress
-                            ? `${defaultAddress.line1}, ${defaultAddress.city}`
+                            ? `${defaultAddress.label ? `${defaultAddress.label} · ` : ''}${defaultAddress.line1}`
                             : 'Add one for faster checkout'
                     }
                     onClick={() => go('addresses')}
                 />
                 {cardsEnabled && (
                     <Tile
-                        icon={<CreditCard className="size-5" />}
                         title="Default payment"
                         detail={defaultCard ?? 'Cash on delivery'}
                         onClick={() => go('payments')}
                     />
                 )}
                 <Tile
-                    icon={<CalendarDays className="size-5" />}
                     title="Next booking"
                     detail={
                         nextBooking
@@ -362,7 +387,10 @@ function Overview({
             </div>
 
             {upcomingOrders.length > 0 && (
-                <Panel title="Upcoming orders">
+                <Panel
+                    title="Upcoming orders"
+                    action={{ label: '+ Schedule an order', href: menu().url }}
+                >
                     <ul className="flex flex-col gap-3">
                         {upcomingOrders.map((o) => (
                             <OrderRow key={o.number} order={o} upcoming />
@@ -372,6 +400,7 @@ function Overview({
             )}
 
             <Panel
+                big
                 title="Recent orders"
                 action={
                     pastOrders.length > 0
@@ -389,9 +418,9 @@ function Overview({
                         {pastOrders.slice(0, 3).map((o) => (
                             <li
                                 key={o.number}
-                                className="flex items-center gap-3.5"
+                                className="flex flex-wrap items-center gap-3.5 rounded-[20px] border border-ember-line bg-white p-4"
                             >
-                                <Thumb src={o.image} />
+                                <Thumb src={o.image} size="lg" />
                                 <Link
                                     href={showOrder(o.number)}
                                     className="flex min-w-0 flex-1 flex-col"
@@ -421,7 +450,7 @@ function Overview({
 function Orders({ upcomingOrders, pastOrders }: Props) {
     return (
         <div className="flex flex-col gap-8">
-            <h2 className="font-display text-[32px] font-semibold">
+            <h2 className="font-display text-[28px] font-semibold">
                 Your orders
             </h2>
             <Panel
@@ -484,17 +513,31 @@ function OrderRow({
     };
 
     return (
-        <li className="flex flex-col gap-3 rounded-[20px] border border-ember-line bg-white p-4">
-            <div className="flex items-start gap-3.5">
-                <Thumb src={order.image} />
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <li
+            className={cn(
+                'flex flex-col gap-3 bg-white',
+                upcoming
+                    ? 'rounded-[20px] border-2 border-ember-gold p-4'
+                    : 'rounded-[22px] border border-ember-line p-[18px]',
+            )}
+        >
+            <div className="flex flex-wrap items-center gap-3.5">
+                <Thumb src={order.image} size={upcoming ? 'md' : 'xl'} />
+                <div className="flex min-w-[170px] flex-1 flex-col gap-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                         {upcoming && (
-                            <span className="rounded-full bg-ember-gold px-2.5 py-0.5 text-xs font-bold">
+                            <span className="rounded-full bg-[#FBEBD0] px-2.5 py-1 text-xs font-bold text-[#7A4B06]">
                                 Scheduled
                             </span>
                         )}
-                        <span className="font-bold">{order.date}</span>
+                        <span
+                            className={cn(
+                                'font-bold',
+                                upcoming ? 'text-[15px]' : 'text-base',
+                            )}
+                        >
+                            {order.date}
+                        </span>
                         {!upcoming && (
                             <StatusPill
                                 status={order.status}
@@ -502,18 +545,26 @@ function OrderRow({
                             />
                         )}
                     </div>
-                    <span className="text-sm text-ember-caption">
-                        Order {order.number} · {order.fulfilment}
+                    <span className="text-[13px] text-ember-caption">
+                        {upcoming
+                            ? `${order.fulfilment} · ${order.itemCount} ${order.itemCount === 1 ? 'item' : 'items'} · ${money(order.total)}`
+                            : `Order ${order.number} · ${order.fulfilment}`}
                     </span>
-                    <span className="truncate text-sm text-ember-text">
-                        {order.summary}
-                    </span>
+                    {!upcoming && (
+                        <span className="text-sm leading-snug text-ember-text">
+                            {order.summary}
+                        </span>
+                    )}
                 </div>
-                <span className="font-bold">{money(order.total)}</span>
+                {!upcoming && (
+                    <span className="font-display text-[22px] font-semibold">
+                        {money(order.total)}
+                    </span>
+                )}
             </div>
 
             {open && (
-                <ul className="flex flex-col gap-1.5 rounded-2xl bg-ember-cream px-4 py-3 text-sm">
+                <ul className="flex flex-col gap-1.5 rounded-[14px] bg-ember-cream px-4 py-3.5 text-sm">
                     {order.items.map((i, n) => (
                         <li key={n} className="flex justify-between gap-3">
                             <span>
@@ -527,6 +578,10 @@ function OrderRow({
                             <span>{money(i.lineTotal)}</span>
                         </li>
                     ))}
+                    <li className="flex justify-between gap-3 border-t border-dashed border-[#DCCFBD] pt-1.5 font-bold">
+                        <span>Total</span>
+                        <span>{money(order.total)}</span>
+                    </li>
                 </ul>
             )}
 
@@ -537,8 +592,7 @@ function OrderRow({
                     className="flex flex-col gap-2.5 rounded-2xl border-2 border-ember-danger p-3.5"
                 >
                     <span className="text-sm font-bold text-[#7A1F15]">
-                        Cancel order {order.number}? Card payments are refunded
-                        in full.
+                        Cancel order {order.number}? You’ll get a full refund.
                     </span>
                     <div className="flex flex-wrap gap-2">
                         <button
@@ -568,37 +622,68 @@ function OrderRow({
                 </div>
             ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                        href={showOrder(order.number)}
-                        className="flex h-10 items-center rounded-full border-[1.5px] border-ember-charcoal px-4 text-sm font-bold"
-                    >
-                        {upcoming ? 'View' : 'Details'}
-                    </Link>
-                    {reorder && (
-                        <button
-                            type="button"
-                            onClick={doReorder}
-                            className="h-10 cursor-pointer rounded-full bg-ember-flame px-4 text-sm font-bold text-ember-charcoal"
-                        >
-                            Reorder
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        aria-expanded={open}
-                        onClick={() => setOpen(!open)}
-                        className="h-10 cursor-pointer px-2 text-sm font-bold text-ember-link"
-                    >
-                        {open ? 'Hide items' : 'Show items'}
-                    </button>
-                    {upcoming && order.canCancel && (
-                        <button
-                            type="button"
-                            onClick={() => setAsking(true)}
-                            className="ml-auto h-10 cursor-pointer px-2 text-sm font-bold text-[#8F3212]"
-                        >
-                            Cancel
-                        </button>
+                    {upcoming ? (
+                        <>
+                            <Link
+                                href={showOrder(order.number)}
+                                className="flex h-[42px] items-center rounded-full bg-ember-charcoal px-4 text-sm font-bold text-ember-cream"
+                            >
+                                View
+                            </Link>
+                            <button
+                                type="button"
+                                aria-expanded={open}
+                                onClick={() => setOpen(!open)}
+                                className="h-[42px] cursor-pointer rounded-full border-[1.5px] border-[#DCCFBD] px-4 text-sm font-bold"
+                            >
+                                {open ? 'Hide items' : 'Items'}
+                            </button>
+                            {order.canCancel && (
+                                <button
+                                    type="button"
+                                    onClick={() => setAsking(true)}
+                                    className="h-[42px] cursor-pointer px-3.5 text-sm font-bold text-[#8F3212]"
+                                >
+                                    Cancel
+                                </button>
+                            )}
+                        </>
+                    ) : (
+                        <>
+                            {LIVE.includes(order.status) && (
+                                <Link
+                                    href={showOrder(order.number)}
+                                    className="flex h-11 items-center rounded-full bg-ember-flame px-[18px] text-sm font-bold text-ember-charcoal"
+                                >
+                                    Track order
+                                </Link>
+                            )}
+                            {reorder && (
+                                <button
+                                    type="button"
+                                    onClick={doReorder}
+                                    className="h-11 cursor-pointer rounded-full bg-ember-charcoal px-[18px] text-sm font-bold text-ember-cream"
+                                >
+                                    Reorder
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                aria-expanded={open}
+                                onClick={() => setOpen(!open)}
+                                className="h-11 cursor-pointer rounded-full border-[1.5px] border-[#DCCFBD] bg-white px-[18px] text-sm font-bold"
+                            >
+                                {open ? 'Hide items' : 'View items'}
+                            </button>
+                            {!LIVE.includes(order.status) && (
+                                <Link
+                                    href={showOrder(order.number)}
+                                    className="flex h-11 items-center px-2 text-sm font-bold text-ember-link"
+                                >
+                                    Receipt
+                                </Link>
+                            )}
+                        </>
                     )}
                 </div>
             )}
@@ -606,9 +691,12 @@ function OrderRow({
             {added && (
                 <div
                     role="status"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#E3F0D8] px-3.5 py-2.5 text-sm text-ember-success"
+                    className="flex flex-wrap items-center justify-between gap-2.5 rounded-[14px] bg-[#E3F0D8] px-3.5 py-3 text-sm font-bold text-ember-success"
                 >
-                    <span>Added to your bag at today’s prices.</span>
+                    <span>
+                        Added to your bag. Same options as last time, at today’s
+                        prices.
+                    </span>
                     <Link href={checkout()} className="font-bold">
                         Go to checkout →
                     </Link>
@@ -659,7 +747,7 @@ function Bookings({ bookings }: Props) {
 
     return (
         <div className="flex flex-col gap-8">
-            <h2 className="font-display text-[32px] font-semibold">
+            <h2 className="font-display text-[28px] font-semibold">
                 Your bookings
             </h2>
             <Panel
@@ -716,7 +804,7 @@ function PaymentMethods({ cards }: Props) {
 
     return (
         <div className="flex flex-col gap-6">
-            <h2 className="font-display text-[32px] font-semibold">
+            <h2 className="font-display text-[28px] font-semibold">
                 Payment methods
             </h2>
             {errors.cards && (
@@ -735,42 +823,41 @@ function PaymentMethods({ cards }: Props) {
                     cta={{ label: 'Start an order', href: menu().url }}
                 />
             ) : (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-4">
                     {cards.map((c) => (
-                        <div
-                            key={c.id}
-                            className="flex flex-col gap-4 rounded-3xl border border-ember-line bg-white p-5"
-                        >
+                        <div key={c.id} className="flex flex-col gap-2.5">
                             <div
                                 className={cn(
-                                    'flex flex-col gap-1 rounded-[18px] p-5',
+                                    'flex min-h-[150px] flex-col justify-between rounded-[22px] p-[22px]',
                                     c.brand === 'Visa'
                                         ? 'bg-ember-charcoal text-ember-cream'
                                         : 'bg-ember-flame text-ember-charcoal',
                                 )}
                             >
                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="font-bold">{c.brand}</span>
+                                    <span className="text-lg font-bold">
+                                        {c.brand}
+                                    </span>
                                     {c.default && (
-                                        <span className="rounded-full bg-ember-gold px-2.5 py-0.5 text-xs font-bold text-ember-charcoal">
+                                        <span className="rounded-full bg-ember-cream px-2.5 py-1 text-[11px] font-bold text-ember-charcoal">
                                             Default
                                         </span>
                                     )}
                                 </div>
-                                <span className="font-display text-2xl tracking-[2px]">
+                                <span className="text-xl tracking-[3px]">
                                     •••• {c.last4}
                                 </span>
-                                <span className="text-sm opacity-80">
+                                <span className="text-[13px] opacity-85">
                                     Expires {c.expires}
                                 </span>
                             </div>
-                            <div className="flex flex-wrap gap-2.5">
+                            <div className="flex flex-wrap gap-1.5">
                                 {!c.default && (
                                     <button
                                         type="button"
                                         disabled={busy !== null}
                                         onClick={() => act(c.id, false)}
-                                        className="h-10 cursor-pointer rounded-full border border-ember-charcoal px-4 text-sm font-bold disabled:opacity-60"
+                                        className="h-10 cursor-pointer rounded-full border-[1.5px] border-[#DCCFBD] bg-white px-3.5 text-[13px] font-bold disabled:opacity-60"
                                     >
                                         Make default
                                     </button>
@@ -780,12 +867,8 @@ function PaymentMethods({ cards }: Props) {
                                     disabled={busy !== null}
                                     onClick={() => act(c.id, true)}
                                     aria-label={`Remove ${c.brand} ending ${c.last4}`}
-                                    className="flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-bold text-ember-danger disabled:opacity-60"
+                                    className="h-10 cursor-pointer rounded-full px-3.5 text-[13px] font-bold text-[#8F3212] disabled:opacity-60"
                                 >
-                                    <Trash2
-                                        className="size-4"
-                                        aria-hidden="true"
-                                    />
                                     Remove
                                 </button>
                             </div>
@@ -806,7 +889,7 @@ function PaymentMethods({ cards }: Props) {
 function Favorites({ favorites }: Props) {
     return (
         <div className="flex flex-col gap-6">
-            <h2 className="font-display text-[32px] font-semibold">
+            <h2 className="font-display text-[28px] font-semibold">
                 Favorites
             </h2>
             {favorites.length === 0 ? (
@@ -815,13 +898,13 @@ function Favorites({ favorites }: Props) {
                     cta={{ label: 'Browse the menu', href: menu().url }}
                 />
             ) : (
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-4">
                     {favorites.map((f) => (
                         <article
                             key={f.slug}
-                            className="eh-dish flex flex-col overflow-hidden rounded-3xl border border-ember-line bg-white"
+                            className="eh-dish flex flex-col gap-2.5 rounded-[22px] border border-ember-line bg-white p-2.5"
                         >
-                            <div className="relative h-40 bg-ember-sand">
+                            <div className="relative h-[150px] overflow-hidden rounded-2xl bg-ember-sand">
                                 {f.image ? (
                                     <img
                                         src={f.image}
@@ -840,7 +923,7 @@ function Favorites({ favorites }: Props) {
                                         })
                                     }
                                     aria-label={`Remove ${f.name} from favorites`}
-                                    className="absolute top-3 right-3 flex size-10 cursor-pointer items-center justify-center rounded-full bg-white"
+                                    className="absolute top-2.5 right-2.5 flex size-10 cursor-pointer items-center justify-center rounded-full bg-ember-cream"
                                 >
                                     <Heart
                                         className="size-5 fill-ember-flame text-ember-flame"
@@ -848,18 +931,18 @@ function Favorites({ favorites }: Props) {
                                     />
                                 </button>
                             </div>
-                            <div className="flex flex-col gap-3 p-4">
-                                <span className="font-display text-xl font-semibold">
+                            <div className="flex flex-col gap-2 px-1.5 pb-1.5">
+                                <span className="font-display text-lg leading-tight font-semibold">
                                     {f.name}
                                 </span>
                                 <div className="flex items-center justify-between">
-                                    <span className="font-display text-xl font-semibold text-ember-link">
+                                    <span className="font-bold text-ember-link">
                                         {money(f.price)}
                                     </span>
                                     {f.available ? (
                                         <Link
                                             href={dishHref(f.slug)}
-                                            className="flex h-10 items-center rounded-full bg-ember-charcoal px-4 text-sm font-bold text-ember-cream"
+                                            className="flex h-10 items-center rounded-full bg-ember-charcoal px-3.5 text-[13px] font-bold text-ember-cream"
                                         >
                                             Order
                                         </Link>
@@ -920,17 +1003,16 @@ function Addresses({ addresses }: Props) {
     return (
         <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-[32px] font-semibold">
+                <h2 className="font-display text-[28px] font-semibold">
                     Addresses
                 </h2>
                 {!adding && (
                     <button
                         type="button"
                         onClick={() => setAdding(true)}
-                        className="flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-ember-charcoal px-4 text-sm font-bold text-ember-cream"
+                        className="h-11 cursor-pointer rounded-full bg-ember-flame px-[18px] text-sm font-bold text-ember-charcoal"
                     >
-                        <Plus className="size-4" aria-hidden="true" />
-                        Add address
+                        + Add address
                     </button>
                 )}
             </div>
@@ -938,7 +1020,7 @@ function Addresses({ addresses }: Props) {
             {adding && (
                 <form
                     onSubmit={save}
-                    className="grid gap-4 rounded-3xl border border-ember-line bg-white p-6 sm:grid-cols-6"
+                    className="grid gap-3 rounded-[22px] border-2 border-ember-flame bg-white p-5 sm:grid-cols-6"
                 >
                     <span className="font-bold sm:col-span-6">New address</span>
                     <Input
@@ -999,7 +1081,7 @@ function Addresses({ addresses }: Props) {
                             <button
                                 type="button"
                                 onClick={() => setAdding(false)}
-                                className="h-12 cursor-pointer px-4 font-bold"
+                                className="h-12 cursor-pointer rounded-full border-[1.5px] border-[#DCCFBD] bg-white px-[22px] font-bold"
                             >
                                 Cancel
                             </button>
@@ -1016,7 +1098,7 @@ function Addresses({ addresses }: Props) {
                 {addresses.map((a) => (
                     <li
                         key={a.id}
-                        className="flex flex-wrap items-start gap-4 rounded-[20px] border border-ember-line bg-white p-5"
+                        className="flex flex-wrap items-start gap-3.5 rounded-[20px] border border-ember-line bg-white p-[18px]"
                     >
                         <span
                             aria-hidden="true"
@@ -1026,11 +1108,11 @@ function Addresses({ addresses }: Props) {
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <div className="flex items-center gap-2">
-                                <span className="font-bold">
+                                <span className="text-base font-bold">
                                     {a.label || a.line1}
                                 </span>
                                 {a.isDefault && (
-                                    <span className="rounded-full bg-ember-charcoal px-2.5 py-0.5 text-xs font-bold text-ember-gold">
+                                    <span className="rounded-full bg-ember-charcoal px-2.5 py-1 text-[11px] font-bold text-ember-gold">
                                         Default
                                     </span>
                                 )}
@@ -1042,12 +1124,12 @@ function Addresses({ addresses }: Props) {
                                 {a.city} {a.postcode}
                             </span>
                             {a.instructions && (
-                                <span className="text-xs text-ember-caption">
+                                <span className="text-[13px] text-ember-caption">
                                     Note: {a.instructions}
                                 </span>
                             )}
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
                             {!a.isDefault && (
                                 <button
                                     type="button"
@@ -1058,7 +1140,7 @@ function Addresses({ addresses }: Props) {
                                             { preserveScroll: true },
                                         )
                                     }
-                                    className="h-10 cursor-pointer px-3 text-sm font-bold text-ember-link"
+                                    className="h-10 cursor-pointer rounded-full border-[1.5px] border-[#DCCFBD] bg-white px-3.5 text-[13px] font-bold"
                                 >
                                     Make default
                                 </button>
@@ -1071,9 +1153,9 @@ function Addresses({ addresses }: Props) {
                                     })
                                 }
                                 aria-label={`Remove ${a.label || a.line1}`}
-                                className="flex size-10 cursor-pointer items-center justify-center rounded-full text-[#8F3212] hover:bg-[#FBE3D6]"
+                                className="h-10 cursor-pointer rounded-full px-3.5 text-[13px] font-bold text-[#8F3212]"
                             >
-                                <Trash2 className="size-4" aria-hidden="true" />
+                                Remove
                             </button>
                         </div>
                     </li>
@@ -1120,15 +1202,16 @@ function Profile({ profile, club }: Props) {
 
     return (
         <div className="flex flex-col gap-6">
-            <h2 className="font-display text-[32px] font-semibold">
+            <h2 className="font-display text-[28px] font-semibold">
                 Profile and settings
             </h2>
 
             <form
                 onSubmit={save}
-                className="flex flex-col gap-4 rounded-3xl border border-ember-line bg-white p-6"
+                aria-label="Personal details"
+                className="flex flex-col gap-3.5 rounded-[22px] border border-ember-line bg-white p-[22px]"
             >
-                <span className="font-bold">Personal details</span>
+                <span className="text-[17px] font-bold">Personal details</span>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Input
                         label="First name"
@@ -1199,9 +1282,11 @@ function Profile({ profile, club }: Props) {
 
             <section
                 aria-label="Sign-in and security"
-                className="flex flex-col gap-3 rounded-3xl border border-ember-line bg-white p-6"
+                className="flex flex-col gap-3 rounded-[22px] border border-ember-line bg-white p-[22px]"
             >
-                <span className="font-bold">Sign-in and security</span>
+                <span className="text-[17px] font-bold">
+                    Sign-in and security
+                </span>
                 <p className="text-sm text-ember-text">
                     Change your password, set up two-factor sign-in or add a
                     passkey.
@@ -1214,11 +1299,11 @@ function Profile({ profile, club }: Props) {
                 </Link>
             </section>
 
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <Link
                     href={logout()}
                     as="button"
-                    className="h-12 cursor-pointer rounded-full bg-ember-charcoal px-6 font-bold text-ember-cream"
+                    className="h-12 cursor-pointer rounded-full border-[1.5px] border-ember-charcoal px-[22px] font-bold"
                 >
                     Sign out
                 </Link>
@@ -1238,16 +1323,28 @@ function Profile({ profile, club }: Props) {
 function Panel({
     title,
     action,
+    big = false,
     children,
 }: {
     title: string;
     action?: { label: string; href?: string; onClick?: () => void };
+    /** A top-level heading (24px) rather than a section of a tab (22px). */
+    big?: boolean;
     children: ReactNode;
 }) {
+    const Heading = big ? 'h2' : 'h3';
+
     return (
-        <section className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3">
-                <h3 className="font-display text-2xl font-semibold">{title}</h3>
+        <section className="flex flex-col gap-2.5">
+            <div className="flex items-baseline justify-between gap-2.5">
+                <Heading
+                    className={cn(
+                        'font-display font-semibold',
+                        big ? 'text-2xl' : 'text-[22px]',
+                    )}
+                >
+                    {title}
+                </Heading>
                 {action &&
                     (action.href ? (
                         <Link
@@ -1272,12 +1369,10 @@ function Panel({
 }
 
 function Tile({
-    icon,
     title,
     detail,
     onClick,
 }: {
-    icon: ReactNode;
     title: string;
     detail: string;
     onClick: () => void;
@@ -1286,20 +1381,10 @@ function Tile({
         <button
             type="button"
             onClick={onClick}
-            className="flex cursor-pointer items-center gap-3.5 rounded-[20px] border border-ember-line bg-white p-5 text-left hover:border-ember-charcoal"
+            className="flex min-w-0 cursor-pointer flex-col gap-1 rounded-[20px] border border-ember-line bg-white p-[18px] text-left hover:border-ember-charcoal"
         >
-            <span
-                aria-hidden="true"
-                className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#FBE3D6] text-ember-link"
-            >
-                {icon}
-            </span>
-            <span className="flex min-w-0 flex-col">
-                <span className="font-bold">{title}</span>
-                <span className="truncate text-sm text-ember-text">
-                    {detail}
-                </span>
-            </span>
+            <span className="text-[13px] text-ember-caption">{title}</span>
+            <span className="truncate text-[15px] font-bold">{detail}</span>
         </button>
     );
 }
@@ -1309,22 +1394,22 @@ function Thumb({
     size = 'md',
 }: {
     src: string | null;
-    size?: 'md' | 'lg';
+    size?: 'md' | 'lg' | 'xl';
 }) {
-    const box = size === 'lg' ? 'size-16' : 'size-14';
+    const box = {
+        md: 'size-14 rounded-[14px]',
+        lg: 'size-16 rounded-[14px]',
+        xl: 'size-[72px] rounded-2xl',
+    }[size];
 
     return src ? (
-        <img
-            src={src}
-            alt=""
-            className={cn(box, 'shrink-0 rounded-[14px] object-cover')}
-        />
+        <img src={src} alt="" className={cn(box, 'shrink-0 object-cover')} />
     ) : (
         <span
             aria-hidden="true"
             className={cn(
                 box,
-                'flex shrink-0 items-center justify-center rounded-[14px] bg-ember-sand',
+                'flex shrink-0 items-center justify-center bg-ember-sand',
             )}
         >
             <AppLogoIcon className="size-6 text-ember-link" />
@@ -1332,18 +1417,22 @@ function Thumb({
     );
 }
 
+/** Orders still on their way: shown with "Track order". */
+const LIVE = ['received', 'preparing', 'ready', 'out_for_delivery'];
+
+/** In progress: orange. Done: green. Cancelled or missed: red. */
 function StatusPill({ status, label }: { status: string; label: string }) {
     const tone =
         status === 'cancelled' || status === 'no_show'
             ? 'bg-[#FBE3D6] text-[#7A1F15]'
-            : status === 'completed'
-              ? 'bg-ember-sand text-ember-text'
+            : LIVE.includes(status) || status === 'confirmed'
+              ? 'bg-[#FBE3D6] text-[#8F3212]'
               : 'bg-[#E3F0D8] text-ember-success';
 
     return (
         <span
             className={cn(
-                'rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap',
+                'rounded-full px-[11px] py-[5px] text-xs font-bold whitespace-nowrap',
                 tone,
             )}
         >
@@ -1360,7 +1449,7 @@ function Empty({
     cta?: { label: string; href: string };
 }) {
     return (
-        <div className="flex flex-col items-start gap-3 rounded-3xl border-[1.5px] border-dashed border-[#DCCFBD] p-6">
+        <div className="flex flex-col items-center gap-3 rounded-[20px] border-[1.5px] border-dashed border-[#DCCFBD] p-6 text-center">
             <p className="text-ember-text">{text}</p>
             {cta && (
                 <Link
