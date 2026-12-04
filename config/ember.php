@@ -135,7 +135,7 @@ return [
 
     'checkout' => [
         'tip_percentages' => [0, 10, 15, 20],
-        'default_tip' => 15,
+        'default_tip' => 0,
         'max_quantity' => 20,
         // This many items makes a large order too, whatever it costs.
         'large_order_items' => 15,

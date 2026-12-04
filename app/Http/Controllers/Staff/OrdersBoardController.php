@@ -34,6 +34,9 @@ class OrdersBoardController extends Controller
 
     public const REJECT_REASONS = ['Kitchen too busy', 'Item sold out', 'Closing soon'];
 
+    /** How long after Accept a tap can be taken back: after this the kitchen has likely started. */
+    public const UNDO_SECONDS = 120;
+
     public function __invoke(Request $request): Response
     {
         $tz = config('ember.timezone');
@@ -65,6 +68,7 @@ class OrdersBoardController extends Controller
             'riders' => $this->riders($open),
             'prepChoices' => self::PREP_CHOICES,
             'rejectReasons' => self::REJECT_REASONS,
+            'undoSeconds' => self::UNDO_SECONDS,
             'today' => StaffToday::get(),
         ]);
     }
@@ -87,6 +91,38 @@ class OrdersBoardController extends Controller
 
         if ($order->status !== OrderStatus::Received) {
             return back()->withErrors(['board' => "{$order->number} is already being cooked, so it can’t be rejected here."]);
+        }
+
+        try {
+            $cancel->handle($order, $data['reason']);
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['board' => $e->getMessage()]);
+        }
+
+        return back();
+    }
+
+    /** Accepted by mistake: back to New, as if it never was. The customer isn't told. */
+    public function undo(Order $order): RedirectResponse
+    {
+        $recent = $order->preparing_at && $order->preparing_at->gt(now()->subSeconds(self::UNDO_SECONDS));
+
+        if ($order->status !== OrderStatus::Preparing || ! $recent) {
+            return back()->withErrors(['board' => "{$order->number} can’t be undone any more. If you can’t make it, cancel it instead."]);
+        }
+
+        $order->forceFill(['status' => OrderStatus::Received, 'preparing_at' => null, 'prep_minutes' => null])->save();
+
+        return back();
+    }
+
+    /** Accepted, but it can't be made after all. Same as cancelling in Orders & refunds. */
+    public function cancel(Request $request, Order $order, CancelOrder $cancel): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', Rule::in(self::REJECT_REASONS)]]);
+
+        if ($order->status !== OrderStatus::Preparing) {
+            return back()->withErrors(['board' => "{$order->number} is past preparing, so it can’t be cancelled here. Use a refund in Orders & refunds."]);
         }
 
         try {

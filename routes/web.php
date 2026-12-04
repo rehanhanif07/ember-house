@@ -103,6 +103,8 @@ Route::middleware(['auth', 'can:orders.manage'])->prefix('staff')->name('staff.'
     Route::get('orders', OrdersBoardController::class)->name('orders');
     Route::post('orders/{order}/accept', [OrdersBoardController::class, 'accept'])->name('orders.accept');
     Route::post('orders/{order}/reject', [OrdersBoardController::class, 'reject'])->name('orders.reject');
+    Route::post('orders/{order}/undo', [OrdersBoardController::class, 'undo'])->name('orders.undo');
+    Route::post('orders/{order}/cancel', [OrdersBoardController::class, 'cancel'])->name('orders.cancel');
     Route::post('orders/{order}/ready', [OrdersBoardController::class, 'ready'])->name('orders.ready');
     Route::post('orders/{order}/rider', [OrdersBoardController::class, 'assignRider'])->middleware('can:deliveries.assign')->name('orders.rider');
     Route::post('orders/{order}/complete', [OrdersBoardController::class, 'complete'])->name('orders.complete');

@@ -12,6 +12,8 @@ import {
     complete,
     ready,
     reject,
+    undo,
+    cancel as cancelOrder,
     rider as assignRider,
 } from '@/routes/staff/orders';
 
@@ -50,6 +52,8 @@ type Props = {
     riders: Rider[];
     prepChoices: number[];
     rejectReasons: string[];
+    /** How long Undo shows after Accept. */
+    undoSeconds: number;
     today: StaffToday;
     canAssignRiders: boolean;
 };
@@ -69,6 +73,7 @@ export default function OrdersBoard({
     riders,
     prepChoices,
     rejectReasons,
+    undoSeconds,
     today,
     canAssignRiders,
 }: Props) {
@@ -177,6 +182,7 @@ export default function OrdersBoard({
                                             canAssign={canAssignRiders}
                                             prepChoices={prepChoices}
                                             rejectReasons={rejectReasons}
+                                            undoMs={undoSeconds * 1000}
                                             onAccept={(m) =>
                                                 post(
                                                     accept.url(card.number),
@@ -187,6 +193,21 @@ export default function OrdersBoard({
                                             onReject={(reason) =>
                                                 post(
                                                     reject.url(card.number),
+                                                    card.number,
+                                                    { reason },
+                                                )
+                                            }
+                                            onUndo={() =>
+                                                post(
+                                                    undo.url(card.number),
+                                                    card.number,
+                                                )
+                                            }
+                                            onCancel={(reason) =>
+                                                post(
+                                                    cancelOrder.url(
+                                                        card.number,
+                                                    ),
                                                     card.number,
                                                     { reason },
                                                 )
@@ -233,8 +254,11 @@ type CardProps = {
     riders: Rider[];
     prepChoices: number[];
     rejectReasons: string[];
+    undoMs: number;
     onAccept: (minutes: number) => void;
     onReject: (reason: string) => void;
+    onUndo: () => void;
+    onCancel: (reason: string) => void;
     onReady: () => void;
     onAssign: (riderId: number) => void;
     onComplete: () => void;
@@ -249,8 +273,11 @@ function OrderCard({
     riders,
     prepChoices,
     rejectReasons,
+    undoMs,
     onAccept,
     onReject,
+    onUndo,
+    onCancel,
     onReady,
     onAssign,
     onComplete,
@@ -385,9 +412,61 @@ function OrderCard({
                         </span>
                     )}
                 </div>
-                <Button kind="green" disabled={busy} onClick={onReady}>
-                    Mark ready
-                </Button>
+                {rejecting ? (
+                    <div
+                        role="group"
+                        aria-label="Reason for cancelling"
+                        className="flex flex-col gap-1.5 rounded-xl border-2 border-ember-danger p-2.5"
+                    >
+                        <span className="text-sm font-bold text-[#7A1F15]">
+                            Why cancel?{' '}
+                            {card.paid
+                                ? 'The customer gets a full refund and an email.'
+                                : 'The customer gets an email.'}
+                        </span>
+                        {rejectReasons.map((r) => (
+                            <Button
+                                key={r}
+                                kind="ghost"
+                                disabled={busy}
+                                onClick={() => onCancel(r)}
+                                className="text-left"
+                            >
+                                {r}
+                            </Button>
+                        ))}
+                        <Button kind="dark" onClick={() => setRejecting(false)}>
+                            Keep order
+                        </Button>
+                    </div>
+                ) : (
+                    <>
+                        <Button kind="green" disabled={busy} onClick={onReady}>
+                            Mark ready
+                        </Button>
+                        <div className="flex items-center justify-between gap-2">
+                            {elapsed < undoMs ? (
+                                <Button
+                                    kind="ghost"
+                                    disabled={busy}
+                                    onClick={onUndo}
+                                    className="min-h-8 rounded-full px-3 text-xs"
+                                >
+                                    Undo accept · {mmss(undoMs - elapsed)}
+                                </Button>
+                            ) : (
+                                <span />
+                            )}
+                            <Button
+                                kind="danger"
+                                onClick={() => setRejecting(true)}
+                                className="min-h-8 px-1 text-xs underline-offset-2 hover:underline"
+                            >
+                                Cancel order
+                            </Button>
+                        </div>
+                    </>
+                )}
             </>
         );
     } else if (column === 'ready') {
