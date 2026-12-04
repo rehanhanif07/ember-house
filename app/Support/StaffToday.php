@@ -34,6 +34,8 @@ class StaffToday
                 ->where(fn ($query) => $query->whereNull('scheduled_for')->orWhere('scheduled_for', '<=', $now->addMinutes(45)->utc()))
                 ->orderBy('id')
                 ->pluck('number'),
+            // The badge on the Kitchen tab.
+            'cooking' => Order::query()->where('status', OrderStatus::Preparing->value)->count(),
             'online' => ['status' => $online->status->value, 'extraMinutes' => $online->extra_minutes],
         ];
     }

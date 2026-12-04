@@ -60,6 +60,7 @@ class CheckoutController extends Controller
             $request->validated('promo_code'),
             $request->tipPercent(),
             $request->validated('reward'),
+            $request->address(),
         );
 
         unset($quote['promo']['id']);

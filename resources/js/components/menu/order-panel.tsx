@@ -160,7 +160,7 @@ export function OrderPanel({
                               ? '—'
                               : freeDelivery
                                 ? 'Free'
-                                : money(fee)}
+                                : `${ordering.deliveryFeeFrom ? 'from ' : ''}${money(fee)}`}
                     </span>
                 </div>
                 <div className="mt-1.5 flex justify-between text-xl font-bold">

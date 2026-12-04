@@ -193,6 +193,7 @@
     .op-stepper button { width: 36px; height: 36px; border-radius: 50%; background: #F7F1E8; font-size: 18px; font-weight: 700; cursor: pointer; }
     .op-stepper button:last-child { background: #1C1A17; color: #F7F1E8; }
     .op-large { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: start; }
+    .op-band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; align-items: center; }
     .op-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: start; }
     :is(.op-link, .op-stepper button):focus-visible { outline: 3px solid #E85D2A; outline-offset: 2px; }
 

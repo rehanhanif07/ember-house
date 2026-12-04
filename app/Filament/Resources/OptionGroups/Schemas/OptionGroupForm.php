@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\OptionGroups\Schemas;
 
 use App\Enums\SelectionType;
+use App\Support\Money;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\TextInput;
@@ -76,7 +77,7 @@ class OptionGroupForm
                             TextInput::make('name')->required()->maxLength(60),
                             TextInput::make('price')
                                 ->numeric()->minValue(0)->default(0)
-                                ->prefix('$'),
+                                ->prefix(fn () => Money::sign()),
                             TextInput::make('note')
                                 ->placeholder('Optional')
                                 ->maxLength(60),

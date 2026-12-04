@@ -25,21 +25,23 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('menu', MenuController::class)->name('menu');
 
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
-Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.send');
-Route::post('broken-link', [ContactController::class, 'brokenLink'])->middleware('throttle:10,1')->name('contact.brokenLink');
+// The last part of each throttle gives it its own count. Without it, Laravel adds up every
+// limited request a person makes, so price updates would block placing the order.
+Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:5,1,contact')->name('contact.send');
+Route::post('broken-link', [ContactController::class, 'brokenLink'])->middleware('throttle:10,1,broken-link')->name('contact.brokenLink');
 
 Route::redirect('policies', '/policies/privacy');
 Route::get('policies/{policy}', PolicyController::class)->whereIn('policy', Policies::NAMES)->name('policies');
 
 // Team invitations: signed links that expire and work once.
-Route::middleware(['signed', 'throttle:20,1'])->group(function () {
+Route::middleware(['signed', 'throttle:20,1,invite'])->group(function () {
     Route::get('team/invite/{user}/{stamp}', [TeamInviteController::class, 'show'])->whereNumber('stamp')->name('team.invite');
     Route::post('team/invite/{user}/{stamp}', [TeamInviteController::class, 'store'])->whereNumber('stamp')->name('team.invite.accept');
 });
 
 // Anyone can look at free tables; booking needs an account.
 Route::get('reservations', [ReservationController::class, 'create'])->name('reservations.create');
-Route::get('reservations/availability', [ReservationController::class, 'availability'])->middleware('throttle:120,1')->name('reservations.availability');
+Route::get('reservations/availability', [ReservationController::class, 'availability'])->middleware('throttle:120,1,tables')->name('reservations.availability');
 
 Route::middleware('auth')->group(function () {
     Route::post('favourites/{dish:slug}', [FavouriteController::class, 'store'])->name('favourites.store');
@@ -47,8 +49,8 @@ Route::middleware('auth')->group(function () {
 
     // Ordering needs an account: contact details come from it, so there is no guest checkout.
     Route::get('checkout', [CheckoutController::class, 'show'])->name('checkout');
-    Route::post('checkout/quote', [CheckoutController::class, 'quote'])->middleware('throttle:90,1')->name('checkout.quote');
-    Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+    Route::post('checkout/quote', [CheckoutController::class, 'quote'])->middleware('throttle:90,1,quote')->name('checkout.quote');
+    Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1,order')->name('checkout.store');
 
     Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::get('orders/{order}/pay', [OrderController::class, 'pay'])->name('orders.pay');
@@ -63,7 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::post('account/addresses/{address}/default', [AddressController::class, 'makeDefault'])->name('account.addresses.default');
     Route::delete('account/addresses/{address}', [AddressController::class, 'destroy'])->name('account.addresses.destroy');
 
-    Route::post('reservations', [ReservationController::class, 'store'])->middleware('throttle:10,1')->name('reservations.store');
+    Route::post('reservations', [ReservationController::class, 'store'])->middleware('throttle:10,1,booking')->name('reservations.store');
     Route::get('reservations/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
     Route::post('reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])->name('reservations.cancel');
     Route::get('reservations/{reservation}/card', [ReservationController::class, 'card'])->name('reservations.card');

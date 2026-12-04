@@ -101,7 +101,7 @@
                                         @foreach (\App\Filament\Pages\Reservations::CARD_FROM as $value => $label) <option value="{{ $value }}">{{ $label }}</option> @endforeach
                                     </select>
                                 </label>
-                                <label class="lo-field">No-show fee per guest ($)
+                                <label class="lo-field">No-show fee per guest ({{ \App\Support\Money::sign() }})
                                     <input type="text" inputmode="decimal" maxlength="6" wire:model.live.debounce.400ms="rules.no_show_fee_per_guest" class="cu-input" @error('rules.no_show_fee_per_guest') aria-invalid="true" @enderror>
                                     @error('rules.no_show_fee_per_guest') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
                                 </label>

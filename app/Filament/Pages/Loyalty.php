@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\PointsEntry;
 use App\Models\Reward;
 use App\Models\User;
+use App\Support\Money;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -148,17 +149,17 @@ class Loyalty extends Page
         // The best deal a customer can get for one point, in dollars.
         $best = (float) $valid->max(fn (array $r) => (float) $r['value'] / (int) $r['points']);
         $next = $valid->first(fn (array $r) => (int) $r['points'] > self::PREVIEW_POINTS);
-        $earnText = $this->plain($earn).' '.($earn === 1.0 ? 'point' : 'points').' per $1';
+        $earnText = $this->plain($earn).' '.($earn === 1.0 ? 'point' : 'points').' per '.Money::sign().'1';
         $on = (bool) $this->rules['is_on'];
         [$rules, $rewards] = $this->saved();
 
         return [
-            'treats' => collect(config('ember.loyalty.birthday_treats'))->map(fn (array $t) => $t['name'].($t['value'] && ! str_contains($t['name'], '$') ? ' (up to $'.number_format($t['value'], 2).' off)' : '')),
+            'treats' => collect(config('ember.loyalty.birthday_treats'))->map(fn (array $t) => $t['name'].($t['value'] && ! str_contains($t['name'], Money::sign()) ? ' (up to '.Money::format($t['value']).' off)' : '')),
             'cost' => $best > 0 ? 'Customers get back up to '.number_format($best * $earn * 100, 1).'% of what they spend' : 'Add a reward to see the cost',
             'members' => number_format(User::query()->customers()->count()),
             'used' => number_format(Order::query()->whereNotNull('reward_key')->whereNotIn('status', [OrderStatus::Cancelled->value, OrderStatus::AwaitingPayment->value])
                 ->where('created_at', '>=', now(config('ember.timezone'))->startOfMonth()->utc())->count()),
-            'unspent' => '$'.number_format(max(0, (int) PointsEntry::query()->sum('points')) * $best),
+            'unspent' => Money::format(max(0, (int) PointsEntry::query()->sum('points')) * $best, 0),
             'preview' => [
                 'points' => self::PREVIEW_POINTS,
                 'next' => $next ? ((int) $next['points'] - self::PREVIEW_POINTS).' more points for '.($next['name'] ?: 'this reward') : 'Enough points for every reward',

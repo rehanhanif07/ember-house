@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderRefund;
 use App\Operations\Operations;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -69,7 +70,7 @@ class SalesOverview
             'kpis' => [
                 ['label' => 'Revenue', 'value' => self::money($revenue), ...$this->change($revenue, $beforeRevenue)],
                 ['label' => 'Orders', 'value' => number_format($count), ...$this->change($count, $beforeCount)],
-                ['label' => 'Average order', 'value' => '$'.number_format($count ? $revenue / $count : 0, 2), ...$this->change(
+                ['label' => 'Average order', 'value' => Money::format($count ? $revenue / $count : 0), ...$this->change(
                     $count ? $revenue / $count : 0,
                     $beforeCount ? $beforeRevenue / $beforeCount : 0,
                 )],
@@ -92,7 +93,7 @@ class SalesOverview
 
     public static function money(float $amount): string
     {
-        return '$'.number_format($amount);
+        return Money::format($amount, 0);
     }
 
     /** @return Builder<Order> */

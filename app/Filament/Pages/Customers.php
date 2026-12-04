@@ -9,6 +9,7 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\PointsEntry;
 use App\Models\User;
+use App\Support\Money;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -245,15 +246,15 @@ class Customers extends Page
             'tags' => $this->tags($c, $tz),
             'stats' => [
                 'orders' => number_format($c->order_count),
-                'spent' => '$'.number_format($spent),
-                'average order' => '$'.number_format($c->order_count ? $spent / $c->order_count : 0, 2),
+                'spent' => Money::format($spent, 0),
+                'average order' => Money::format($c->order_count ? $spent / $c->order_count : 0),
                 'points' => number_format((int) $c->points_balance),
             ],
             'recent' => $c->orders()->where('status', '!=', OrderStatus::AwaitingPayment->value)->latest('placed_at')->limit(5)->get()
                 ->map(fn (Order $o) => [
                     'number' => $o->number,
                     'when' => $this->day($o->placed_at, $tz),
-                    'total' => '$'.number_format((float) $o->total, 2),
+                    'total' => Money::format((float) $o->total),
                     'status' => $o->status->label(),
                 ]),
             'addresses' => $c->addresses()->orderByDesc('is_default')->get()->map(fn ($a) => ['label' => $a->label ?: 'Address', 'line' => $a->oneLine()]),

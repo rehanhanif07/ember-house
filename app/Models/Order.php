@@ -9,6 +9,7 @@ use App\Enums\PaymentStatus;
 use App\Events\OrderChanged;
 use App\Loyalty\EmberClub;
 use App\Notifications\OrderConfirmed;
+use App\Notifications\OrderUpdate;
 use App\Operations\Operations;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -68,6 +69,10 @@ use Illuminate\Support\Carbon;
 ])]
 class Order extends Model
 {
+    public const CANCELLED_BY_CUSTOMER = 'Cancelled by customer';
+
+    public const CANCELLED_BY_TEAM = 'Cancelled by the team';
+
     protected static function booted(): void
     {
         // Short, friendly number customers can read out over the phone.
@@ -87,6 +92,8 @@ class Order extends Model
             }
 
             if ($order->wasChanged('status')) {
+                OrderUpdate::announce($order, $order->getOriginal('status'));
+
                 rescue(fn () => match ($order->status) {
                     OrderStatus::Completed => app(EmberClub::class)->orderCompleted($order),
                     OrderStatus::Cancelled => app(EmberClub::class)->orderCancelled($order),

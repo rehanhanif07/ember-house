@@ -24,7 +24,7 @@ class CancelOrderController extends Controller
         }
 
         try {
-            $cancel->handle($order, 'Cancelled by customer');
+            $cancel->handle($order, Order::CANCELLED_BY_CUSTOMER);
         } catch (RuntimeException) {
             return back()->withErrors(['order' => 'We couldn’t refund this order online. Please call us.']);
         }

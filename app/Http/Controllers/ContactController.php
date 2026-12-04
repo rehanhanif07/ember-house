@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Geo\DeliveryArea;
 use App\Models\ContactMessage;
 use App\Operations\Operations;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +15,7 @@ use Inertia\Response;
 
 class ContactController extends Controller
 {
-    public function show(Request $request, Operations $operations): Response
+    public function show(Request $request, Operations $operations, DeliveryArea $area): Response
     {
         $user = $request->user();
         $zips = $operations->get('zips');
@@ -29,7 +30,12 @@ class ContactController extends Controller
             'week' => $operations->days(),
             'holidays' => $operations->holidays(),
             'lastOrderBefore' => (int) $operations->get('last_order_before'),
-            'deliveryArea' => $zips === [] ? null : implode(', ', $zips),
+            'deliveryArea' => match (true) {
+                ($summary = $area->summary()) !== null => $summary.' The exact fee is shown at checkout.',
+                $zips !== [] => 'We deliver to these ZIP codes: '.implode(', ', $zips).'. Fees are shown at checkout.',
+                default => null,
+            },
+            'map' => ($pin = $operations->pin()) ? [...$pin, 'tiles' => config('services.map_tiles.url'), 'credit' => config('services.map_tiles.credit')] : null,
             'restaurant' => [
                 'address' => config('ember.address'),
                 'cityLine' => config('ember.city_line'),

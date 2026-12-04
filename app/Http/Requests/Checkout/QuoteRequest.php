@@ -4,6 +4,7 @@ namespace App\Http\Requests\Checkout;
 
 use App\Checkout\OrderTiming;
 use App\Enums\Fulfilment;
+use App\Models\Address;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -30,6 +31,11 @@ class QuoteRequest extends FormRequest
             'promo_code' => ['nullable', 'string', 'max:40'],
             'reward' => ['nullable', 'string', 'max:20'],
             'tip_percent' => ['nullable', 'integer', Rule::in(config('ember.checkout.tip_percentages'))],
+            'address_id' => ['nullable', Rule::exists('addresses', 'id')->where('user_id', $this->user()?->id)],
+            'address.line1' => ['nullable', 'string', 'max:120'],
+            'address.line2' => ['nullable', 'string', 'max:80'],
+            'address.city' => ['nullable', 'string', 'max:80'],
+            'address.postcode' => ['nullable', 'string', 'max:20'],
         ];
     }
 
@@ -63,6 +69,23 @@ class QuoteRequest extends FormRequest
         $date = $this->validated('scheduled_date');
 
         return $date ? OrderTiming::scheduled($date, (int) $this->validated('scheduled_minutes')) : OrderTiming::asap();
+    }
+
+    /** Where a delivery goes: a saved address, or a new one once it's complete. Not saved here. */
+    public function address(): ?Address
+    {
+        if ($this->fulfilment() !== Fulfilment::Delivery) {
+            return null;
+        }
+
+        if ($id = $this->validated('address_id')) {
+            return $this->user()->addresses()->find($id);
+        }
+
+        $fields = ['line1', 'line2', 'city', 'postcode'];
+        $address = new Address(['label' => null, ...collect($fields)->mapWithKeys(fn (string $f) => [$f => $this->validated("address.{$f}")])->all()]);
+
+        return filled($address->line1) && filled($address->city) && filled($address->postcode) ? $address : null;
     }
 
     public function tipPercent(): int

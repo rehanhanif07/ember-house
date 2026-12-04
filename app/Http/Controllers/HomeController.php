@@ -7,6 +7,7 @@ use App\Enums\DishTag;
 use App\Models\Category;
 use App\Models\Dish;
 use App\Operations\Operations;
+use App\Support\Money;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -43,7 +44,7 @@ class HomeController extends Controller
                 ->get(['slug', 'name']),
             'deals' => $deals->map(fn (Dish $d) => [
                 ...$this->card($d),
-                'badge' => $d->dealSaving() ? 'Save $'.floor($d->dealSaving()) : $d->availability_label,
+                'badge' => $d->dealSaving() ? 'Save '.Money::format(floor($d->dealSaving()), 0) : $d->availability_label,
             ])->all(),
             'restaurant' => [
                 'address' => config('ember.address'),

@@ -31,7 +31,9 @@ class PlaceOrder
         $fulfilment = $request->fulfilment();
         $timing = $request->timing();
         $payment = PaymentMethod::from($request->validated('payment_method'));
-        $quote = $this->calculator->quote($user, $request->lines(), $fulfilment, $timing, $request->validated('promo_code'), $request->tipPercent(), $request->validated('reward'));
+        // A new address is checked before the transaction: finding it on the map can take a moment.
+        $address = $fulfilment === Fulfilment::Delivery ? $request->address() : null;
+        $quote = $this->calculator->quote($user, $request->lines(), $fulfilment, $timing, $request->validated('promo_code'), $request->tipPercent(), $request->validated('reward'), $address);
 
         $errors = $quote['errors'];
 
@@ -47,6 +49,10 @@ class PlaceOrder
             $errors['minimum'] = $quote['minimumProblem'];
         }
 
+        if ($quote['deliveryProblem']) {
+            $errors['delivery_area'] = $quote['deliveryProblem'];
+        }
+
         if ($quote['timeProblem']) {
             $errors['scheduled_minutes'] = $quote['timeProblem'];
         }
@@ -55,18 +61,13 @@ class PlaceOrder
             throw ValidationException::withMessages($errors);
         }
 
-        return DB::transaction(function () use ($user, $request, $fulfilment, $timing, $payment, $quote) {
+        return DB::transaction(function () use ($user, $request, $fulfilment, $timing, $payment, $quote, $address) {
             $this->holdWindow($timing);
             $this->holdReward($user, $quote['reward']);
 
-            $address = null;
-
-            if ($fulfilment === Fulfilment::Delivery) {
-                $address = $this->deliveryAddress($user, $request);
-
-                if (! $this->operations->deliversTo($address->postcode)) {
-                    throw ValidationException::withMessages(['delivery_area' => "Sorry, we don’t deliver to {$address->postcode} yet. You can choose pickup instead."]);
-                }
+            if ($address && ! $address->exists && $request->boolean('save_address')) {
+                $address->is_default = ! $user->addresses()->exists();
+                $user->addresses()->save($address);
             }
 
             if ($user->phone !== $request->validated('phone')) {
@@ -153,27 +154,5 @@ class PlaceOrder
         if ($this->club->find($user, $reward['key']) !== $reward) {
             throw ValidationException::withMessages(['reward' => 'That reward isn’t available any more.']);
         }
-    }
-
-    private function deliveryAddress(User $user, PlaceOrderRequest $request): Address
-    {
-        if ($id = $request->validated('address_id')) {
-            return $user->addresses()->findOrFail($id);
-        }
-
-        $address = new Address([
-            'label' => null,
-            'line1' => $request->validated('address.line1'),
-            'line2' => $request->validated('address.line2'),
-            'city' => $request->validated('address.city'),
-            'postcode' => $request->validated('address.postcode'),
-        ]);
-
-        if ($request->boolean('save_address')) {
-            $address->is_default = ! $user->addresses()->exists();
-            $user->addresses()->save($address);
-        }
-
-        return $address;
     }
 }

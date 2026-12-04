@@ -28,7 +28,7 @@
                             </span>
                         </span>
                         <span><span class="cu-mobile">Orders</span>{{ number_format($row['orders']) }}</span>
-                        <span><span class="cu-mobile">Spent</span>${{ number_format($row['spent'], 2) }}</span>
+                        <span><span class="cu-mobile">Spent</span>{{ \App\Support\Money::format($row['spent']) }}</span>
                         <span><span class="cu-mobile">Points</span>{{ number_format($row['points']) }}</span>
                         <span style="color: #5C5348;"><span class="cu-mobile">Last order</span>{{ $row['last'] }}</span>
                     </button>

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Operations\Operations;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // For the site footer.
             'openingHours' => fn () => app(Operations::class)->week(),
+            // Shown before every price; set in Admin → Hours & delivery.
+            'currency' => fn () => Money::sign(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

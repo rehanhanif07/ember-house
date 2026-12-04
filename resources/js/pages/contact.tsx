@@ -3,6 +3,8 @@ import { Check, Mail, MapPin, Phone } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { RestaurantMap } from '@/components/site/restaurant-map';
+import type { MapPin as RestaurantPin } from '@/components/site/restaurant-map';
 import { cn } from '@/lib/utils';
 import { home, policies } from '@/routes';
 import { send } from '@/routes/contact';
@@ -16,7 +18,10 @@ type Props = {
     week: { day: string; time: string; today: boolean }[];
     holidays: { name: string; date: string; time: string }[];
     lastOrderBefore: number;
+    /** A sentence about where we deliver, or null for the usual answer. */
     deliveryArea: string | null;
+    /** The live map, once the restaurant's pin is set in Hours & delivery. */
+    map: RestaurantPin | null;
     restaurant: {
         address: string;
         cityLine: string;
@@ -53,9 +58,13 @@ export default function Contact({
     holidays,
     lastOrderBefore,
     deliveryArea,
+    map,
     restaurant,
 }: Props) {
-    const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${restaurant.address.split(',')[0]}, ${restaurant.cityLine}`)}`;
+    const destination = map
+        ? `${map.lat},${map.lng}`
+        : `${restaurant.address.split(',')[0]}, ${restaurant.cityLine}`;
+    const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
     const social = Object.entries(restaurant.social);
 
     return (
@@ -130,7 +139,15 @@ export default function Contact({
                             aria-label="Map and directions"
                             className={cn(card, 'overflow-hidden')}
                         >
-                            <MapDrawing />
+                            {map ? (
+                                <RestaurantMap
+                                    pin={map}
+                                    label={`Map of Ember House, ${restaurant.address}`}
+                                    fallback={<MapDrawing />}
+                                />
+                            ) : (
+                                <MapDrawing />
+                            )}
                             <div className="grid gap-4 p-5 sm:grid-cols-3">
                                 <Note title="By car">
                                     Free lot behind the restaurant, entrance on
@@ -291,9 +308,8 @@ export default function Contact({
                             .
                         </Question>
                         <Question q="Where do you deliver?">
-                            {deliveryArea
-                                ? `We deliver to these ZIP codes: ${deliveryArea}. Fees are shown at checkout.`
-                                : 'We deliver around Springfield. Fees are shown at checkout. If you’re further out, call us first.'}
+                            {deliveryArea ??
+                                'We deliver around Springfield. Fees are shown at checkout. If you’re further out, call us first.'}
                         </Question>
                     </div>
                 </section>

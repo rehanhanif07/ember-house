@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use App\Enums\PromoType;
+use App\Support\Money;
 use Carbon\CarbonInterface;
 use Database\Factories\PromoCodeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -84,7 +85,7 @@ class PromoCode extends Model
         }
 
         if ($this->min_subtotal !== null && $subtotal < (float) $this->min_subtotal) {
-            return 'Spend $'.number_format((float) $this->min_subtotal, 2).' or more to use this code.';
+            return 'Spend '.Money::format((float) $this->min_subtotal).' or more to use this code.';
         }
 
         if ($this->max_uses !== null && $this->uses() >= $this->max_uses) {
@@ -112,6 +113,6 @@ class PromoCode extends Model
     {
         return $this->type === PromoType::Percent
             ? rtrim(rtrim(number_format((float) $this->value, 2), '0'), '.').'% off'
-            : '$'.number_format((float) $this->value, 2).' off';
+            : Money::format((float) $this->value).' off';
     }
 }

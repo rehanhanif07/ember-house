@@ -49,6 +49,17 @@ return [
         'large_hours' => 24,
         // ZIP codes we deliver to. Empty means anywhere.
         'zips' => [],
+        // Delivery fee by distance from the restaurant's map pin, nearest first:
+        // [['upto' => 3, 'fee' => 2.99], ...]. Beyond the last we don't deliver.
+        // Empty means one flat fee, with the ZIP list deciding where.
+        'bands' => [],
+        // 'mi' or 'km', for the bands.
+        'unit' => 'mi',
+        // Shown before prices everywhere. Card payments are charged in CASHIER_CURRENCY.
+        'currency' => '$',
+        // The restaurant on the map, for the delivery radius and the Contact page.
+        'lat' => null,
+        'lng' => null,
         'delivery_fee' => 3.99,
         'free_over' => 35.00,
         'min_order' => 0.00,

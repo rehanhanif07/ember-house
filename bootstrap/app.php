@@ -8,7 +8,13 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Support\Env;
 use Symfony\Component\HttpFoundation\Response;
+
+// Apache on Windows serves requests as threads that share one set of environment variables, so
+// overlapping requests could wipe each other's .env values and fail with "No application
+// encryption key". Keep them inside each request instead.
+Env::disablePutenv();
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(

@@ -20,7 +20,8 @@ class CancelOrder
     public function handle(Order $order, ?string $reason = null): void
     {
         if ($order->payment_method === PaymentMethod::Card) {
-            $this->refunds->rest($order, $reason ?? 'Order cancelled', auth()->user());
+            // The cancellation email mentions the refund.
+            $this->refunds->rest($order, $reason ?? 'Order cancelled', auth()->user(), email: false);
             $order->refresh();
         }
 

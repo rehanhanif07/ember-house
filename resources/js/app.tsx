@@ -1,8 +1,9 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { CartProvider } from '@/lib/cart';
+import { setCurrencySign } from '@/lib/menu';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import CheckoutLayout from '@/layouts/checkout-layout';
@@ -52,7 +53,9 @@ void createInertiaApp({
         }
     },
     strictMode: true,
-    withApp(app) {
+    withApp(app, { page }) {
+        setCurrencySign(page.props.currency);
+
         return (
             <CartProvider>
                 <TooltipProvider delayDuration={0}>
@@ -66,6 +69,11 @@ void createInertiaApp({
         color: '#E85D2A',
     },
 });
+
+// Each visit brings the currency sign, in case it changed.
+router.on('navigate', (event) =>
+    setCurrencySign(event.detail.page.props.currency),
+);
 
 // This will set light / dark mode on load...
 initializeTheme();

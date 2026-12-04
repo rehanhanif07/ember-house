@@ -8,6 +8,7 @@ use App\Enums\DishTag;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Models\Dish;
 use App\Models\OptionGroup;
+use App\Support\Money;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -44,13 +45,13 @@ class DishForm
                         TextInput::make('price')
                             ->required()
                             ->numeric()->minValue(0)
-                            ->prefix('$')
+                            ->prefix(fn () => Money::sign())
                             ->disabled(fn (?Dish $record) => $record?->dealItems()->exists() ?? false)
                             ->helperText(fn (?Dish $record) => $record?->dealItems()->exists() ? 'Set in Deals & promos.' : 'Starting price. Option choices add on top.'),
                         TextInput::make('compare_at_price')
                             ->label('Original price')
                             ->numeric()->minValue(0)
-                            ->prefix('$')
+                            ->prefix(fn () => Money::sign())
                             ->disabled(fn (?Dish $record) => $record?->dealItems()->exists() ?? false)
                             ->helperText('Deals: what it costs separately. Shows “Save $X”.')
                             ->gt('price'),

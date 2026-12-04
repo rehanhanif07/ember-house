@@ -91,7 +91,6 @@ export default function Kitchen({
                 current="kitchen"
                 title="Kitchen"
                 today={today}
-                badges={{ kitchen: tickets.length }}
             >
                 <div className="flex min-h-0 flex-1 gap-4 bg-[#141210] p-[18px]">
                     <div className="grid min-w-0 flex-1 [scrollbar-width:thin] [scrollbar-color:#3A352F_transparent] auto-rows-max content-start gap-3.5 overflow-y-auto md:grid-cols-2 xl:grid-cols-3">

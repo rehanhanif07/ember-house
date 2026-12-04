@@ -110,7 +110,7 @@
                             @endforeach
                         </div>
                         @if ($form['pricing'] === 'fixed')
-                            <label class="lo-field" style="max-width: 200px;">Deal price ($)
+                            <label class="lo-field" style="max-width: 200px;">Deal price ({{ \App\Support\Money::sign() }})
                                 <input type="text" inputmode="decimal" maxlength="8" wire:model.live.debounce.400ms="form.price" class="cu-input" @error('form.price') aria-invalid="true" @enderror>
                             </label>
                             @error('form.price') <span role="alert" class="cu-error">{{ $message }}</span> @enderror

@@ -105,7 +105,7 @@ class RefundOrder
      *
      * @throws RefundException
      */
-    public function handle(Order $order, array $selection, string $reason, ?User $by, ?float $expected = null): OrderRefund
+    public function handle(Order $order, array $selection, string $reason, ?User $by, ?float $expected = null, bool $email = true): OrderRefund
     {
         if ($order->payment_method === PaymentMethod::Card && (! Payments::cardEnabled() || ! $order->stripe_payment_intent)) {
             throw new RefundException('This card payment can’t be refunded from here because Stripe isn’t connected. Refund it in Stripe.');
@@ -135,16 +135,16 @@ class RefundOrder
             ]);
         });
 
-        $refund->method === PaymentMethod::Card ? $this->send($refund) : $this->finish($refund, null);
+        $refund->method === PaymentMethod::Card ? $this->send($refund, email: $email) : $this->finish($refund, null, $email);
 
         return $refund;
     }
 
     /** Everything that's left, for a cancelled order. */
-    public function rest(Order $order, string $reason, ?User $by): ?OrderRefund
+    public function rest(Order $order, string $reason, ?User $by, bool $email = true): ?OrderRefund
     {
         return $this->remaining($order) > 0
-            ? $this->handle($order, $this->parts($order)->map(fn (array $part) => $part['quantity'])->all(), $reason, $by)
+            ? $this->handle($order, $this->parts($order)->map(fn (array $part) => $part['quantity'])->all(), $reason, $by, email: $email)
             : null;
     }
 
@@ -158,7 +158,7 @@ class RefundOrder
         $this->send($refund, again: true);
     }
 
-    private function send(OrderRefund $refund, bool $again = false): void
+    private function send(OrderRefund $refund, bool $again = false, bool $email = true): void
     {
         try {
             $made = ($again ? $this->stripe->find($refund) : null) ?? $this->stripe->create($refund);
@@ -180,10 +180,10 @@ class RefundOrder
             throw new RefundException('The refund failed at the customer’s bank. Nothing was sent back.');
         }
 
-        $this->finish($refund, $made->id);
+        $this->finish($refund, $made->id, $email);
     }
 
-    private function finish(OrderRefund $refund, ?string $stripeId): void
+    private function finish(OrderRefund $refund, ?string $stripeId, bool $email): void
     {
         $finished = OrderRefund::query()->whereKey($refund->id)->where('status', OrderRefund::PENDING)
             ->update(['status' => OrderRefund::DONE, 'stripe_refund_id' => $stripeId]) === 1;
@@ -202,7 +202,7 @@ class RefundOrder
         // The money is settled. Nothing below may make it look as if it failed.
         rescue(fn () => $this->club->orderRefunded($order, $refund));
         rescue(fn () => $order->problems()->update(['handled_at' => now()]));
-        rescue(fn () => $order->user->email ? $order->user->notify(new OrderRefunded($refund)) : null);
+        rescue(fn () => $email && $order->user->email ? $order->user->notify(new OrderRefunded($refund)) : null);
     }
 
     /** @return Collection<int, OrderRefund> */

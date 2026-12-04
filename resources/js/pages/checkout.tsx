@@ -65,6 +65,12 @@ type Quote = {
     rewardValue: number;
     pointsEarned: number;
     deliveryFee: number;
+    /** False while the fee is a "from" price: no complete address yet. */
+    deliveryFeeKnown: boolean;
+    /** "2.4 mi" from the restaurant, when the address was found on the map. */
+    deliveryDistance: string | null;
+    /** Why we can't deliver there. */
+    deliveryProblem: string | null;
     freeDelivery: boolean;
     serviceFee: number;
     tax: number;
@@ -135,6 +141,8 @@ export default function CheckoutPage({
     const [celebration, setCelebration] = useState(0);
     const justApplied = useRef(false);
     const [quote, setQuote] = useState<Quote | null>(null);
+    // A new address is sent for pricing when a field is left, not on every key.
+    const [pricedAddress, setPricedAddress] = useState(address);
     const [quoteFailed, setQuoteFailed] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
@@ -176,6 +184,11 @@ export default function CheckoutPage({
                     promo_code: appliedPromo,
                     reward,
                     tip_percent: delivery ? tip : 0,
+                    ...(delivery
+                        ? addressId === 'new'
+                            ? { address: pricedAddress }
+                            : { address_id: addressId }
+                        : {}),
                 },
                 controller.signal,
             )
@@ -215,6 +228,8 @@ export default function CheckoutPage({
         reward,
         tip,
         delivery,
+        addressId,
+        pricedAddress,
     ]);
 
     const largeOrder = quote?.largeOrder ?? false;
@@ -383,7 +398,7 @@ export default function CheckoutPage({
                                     {ordering.deliveryEta} ·{' '}
                                     {quote?.freeDelivery
                                         ? 'Free delivery'
-                                        : `${money(ordering.deliveryFee)}, free over ${money(ordering.freeDeliveryOver)}`}
+                                        : `${ordering.deliveryFeeFrom ? 'From ' : ''}${money(ordering.deliveryFee)}, free over ${money(ordering.freeDeliveryOver)}`}
                                 </RadioTile>
                                 <RadioTile
                                     checked={!delivery}
@@ -476,7 +491,12 @@ export default function CheckoutPage({
                                         )}
                                     </div>
                                     {addressId === 'new' && (
-                                        <div className="grid gap-4 sm:grid-cols-6">
+                                        <div
+                                            className="grid gap-4 sm:grid-cols-6"
+                                            onBlur={() =>
+                                                setPricedAddress(address)
+                                            }
+                                        >
                                             <Field
                                                 label="Street address"
                                                 error={errors['address.line1']}
@@ -596,6 +616,19 @@ export default function CheckoutPage({
                                             </label>
                                         </div>
                                     )}
+                                    {quote?.deliveryDistance &&
+                                        !quote.deliveryProblem && (
+                                            <p className="text-sm text-ember-text">
+                                                About{' '}
+                                                <strong>
+                                                    {quote.deliveryDistance}
+                                                </strong>{' '}
+                                                from Ember House · delivery{' '}
+                                                {quote.freeDelivery
+                                                    ? 'free'
+                                                    : money(quote.deliveryFee)}
+                                            </p>
+                                        )}
                                     <Field label="Instructions for the rider (optional)">
                                         <textarea
                                             value={riderNote}
@@ -1266,7 +1299,7 @@ export default function CheckoutPage({
                                         value={
                                             quote
                                                 ? quote.deliveryFee > 0
-                                                    ? money(quote.deliveryFee)
+                                                    ? `${quote.deliveryFeeKnown ? '' : 'from '}${money(quote.deliveryFee)}`
                                                     : 'Free'
                                                 : '…'
                                         }
@@ -1305,13 +1338,15 @@ export default function CheckoutPage({
                                     connection and try again.
                                 </p>
                             )}
-                            {(quote?.minimumProblem ??
+                            {(quote?.deliveryProblem ??
+                                quote?.minimumProblem ??
                                 errors.delivery_area) && (
                                 <p
                                     role="alert"
                                     className="rounded-[14px] bg-[#FBEBD0] px-3.5 py-3 text-sm font-bold text-[#4A3A1E]"
                                 >
-                                    {quote?.minimumProblem ??
+                                    {quote?.deliveryProblem ??
+                                        quote?.minimumProblem ??
                                         errors.delivery_area}
                                 </p>
                             )}
@@ -1333,6 +1368,8 @@ export default function CheckoutPage({
                                     !quote ||
                                     blockingCount > 0 ||
                                     quote.minimumProblem !== null ||
+                                    (delivery &&
+                                        quote.deliveryProblem !== null) ||
                                     ordering.paused
                                 }
                                 className="h-[60px] cursor-pointer rounded-full bg-ember-flame text-[17px] font-bold text-ember-charcoal disabled:cursor-not-allowed disabled:opacity-60"

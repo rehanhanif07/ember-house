@@ -12,6 +12,7 @@ use App\Models\OrderRefund;
 use App\Orders\CancelOrder;
 use App\Refunds\RefundException;
 use App\Refunds\RefundOrder;
+use App\Support\Money;
 use BackedEnum;
 use Closure;
 use Filament\Notifications\Notification;
@@ -148,7 +149,7 @@ class Orders extends Page
 
         $this->attempt(
             fn () => $refunds->handle($order, $chosen, $this->reason, auth()->user(), $amount),
-            'Refunded $'.number_format($amount, 2)." for {$order->number}",
+            'Refunded '.Money::format($amount)." for {$order->number}",
         );
     }
 
@@ -191,7 +192,7 @@ class Orders extends Page
         $this->stopAsking();
 
         if ($this->canCancel($order)) {
-            $this->attempt(fn () => $cancel->handle($order, 'Cancelled by the team'), "{$order->number} is cancelled");
+            $this->attempt(fn () => $cancel->handle($order, Order::CANCELLED_BY_TEAM), "{$order->number} is cancelled");
         }
     }
 
@@ -217,7 +218,7 @@ class Orders extends Page
                 'when' => $this->when($o->placed_at),
                 'customer' => $o->contact_name,
                 'type' => $o->fulfilment->label(),
-                'total' => '$'.number_format((float) $o->total, 2),
+                'total' => Money::format((float) $o->total),
                 'status' => $this->status($o, $o->problem_count > 0),
             ]),
             'reviewCount' => $this->filtered($this->orders(), 'review')->count(),
@@ -235,7 +236,7 @@ class Orders extends Page
         }
 
         $refunds = app(RefundOrder::class);
-        $money = fn (float|string $amount) => '$'.number_format((float) $amount, 2);
+        $money = fn (float|string $amount) => Money::format((float) $amount);
         $canRefund = Gate::allows('refund', $order);
         $remaining = $refunds->remaining($order);
         $cash = $order->payment_method === PaymentMethod::Cash;

@@ -95,15 +95,7 @@ export default function OrdersBoard({
 
     return (
         <>
-            <StaffShell
-                current="orders"
-                title="Orders"
-                today={today}
-                badges={{
-                    orders: columns.new.length,
-                    kitchen: columns.preparing.length,
-                }}
-            >
+            <StaffShell current="orders" title="Orders" today={today}>
                 {errors.board && (
                     <p
                         role="alert"

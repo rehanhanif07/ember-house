@@ -2,6 +2,17 @@
 
 return [
 
+    // Finds delivery addresses on the map. The public server allows one lookup a second.
+    'nominatim' => [
+        'url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
+    ],
+
+    // Map pictures for the Contact page. The credit must stay visible on the map.
+    'map_tiles' => [
+        'url' => env('MAP_TILES_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'credit' => env('MAP_TILES_CREDIT', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

@@ -6,6 +6,7 @@ use App\Enums\Fulfilment;
 use App\Enums\PaymentStatus;
 use App\Models\OnlineOrdering;
 use App\Models\Order;
+use App\Support\Money;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -24,7 +25,7 @@ class OrderConfirmed extends Notification
     {
         $order = $this->order->loadMissing('items');
         $delivery = $order->fulfilment === Fulfilment::Delivery;
-        $amount = fn (mixed $value) => '$'.number_format((float) $value, 2);
+        $amount = fn (mixed $value) => Money::format($value);
         // The estimate they saw when ordering, busy time included.
         $eta = (new OnlineOrdering(['extra_minutes' => $order->extra_minutes]))->quoted(config($delivery ? 'ember.delivery.eta' : 'ember.pickup.eta'));
 

@@ -271,6 +271,25 @@ class CheckoutTest extends TestCase
         $this->actingAs(User::factory()->create())->get("/orders/{$order->number}")->assertForbidden();
     }
 
+    public function test_price_updates_do_not_use_up_the_limit_on_placing_orders(): void
+    {
+        $this->actingAs($this->customer);
+
+        foreach (range(1, 15) as $i) {
+            $this->postJson('/checkout/quote', $this->order())->assertOk();
+        }
+
+        $this->post('/checkout', $this->order())->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(1, Order::query()->count());
+
+        // Placing orders still has its own limit.
+        foreach (range(2, 10) as $i) {
+            $this->post('/checkout', $this->order());
+        }
+
+        $this->post('/checkout', $this->order())->assertTooManyRequests();
+    }
+
     public function test_the_stripe_webhook_marks_card_orders_as_paid(): void
     {
         $this->actingAs($this->customer)->post('/checkout', $this->order());

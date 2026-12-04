@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\PaymentMethod;
 use App\Models\OrderRefund;
+use App\Support\Money;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -20,7 +21,7 @@ class OrderRefunded extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $order = $this->refund->order;
-        $amount = '$'.number_format((float) $this->refund->amount, 2);
+        $amount = Money::format((float) $this->refund->amount);
 
         return (new MailMessage)
             ->subject("Your refund for order {$order->number}")

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Reservation;
+use App\Support\Money;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -19,7 +20,7 @@ class NoShowFeeCharged extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $r = $this->reservation;
-        $fee = '$'.number_format($r->noShowFeeTotal(), 2);
+        $fee = Money::format($r->noShowFeeTotal());
 
         return (new MailMessage)
             ->subject("No-show fee for booking {$r->reference}")

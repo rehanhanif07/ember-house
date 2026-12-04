@@ -83,6 +83,36 @@ class Operations
         return $zips === [] || in_array(self::zip((string) $zip), $zips, true);
     }
 
+    /**
+     * Delivery fee by distance, nearest first. Empty means one flat fee.
+     *
+     * @return array<int, array{upto: float, fee: float}>
+     */
+    public function bands(): array
+    {
+        return collect($this->all()['bands'] ?? [])
+            ->map(fn (array $b) => ['upto' => (float) $b['upto'], 'fee' => (float) $b['fee']])
+            ->sortBy('upto')
+            ->values()
+            ->all();
+    }
+
+    /** 'mi' or 'km'. */
+    public function unit(): string
+    {
+        return ($this->all()['unit'] ?? 'mi') === 'km' ? 'km' : 'mi';
+    }
+
+    /** @return array{lat: float, lng: float}|null where the restaurant is on the map */
+    public function pin(): ?array
+    {
+        $all = $this->all();
+
+        return isset($all['lat'], $all['lng']) && $all['lat'] !== '' && $all['lng'] !== ''
+            ? ['lat' => (float) $all['lat'], 'lng' => (float) $all['lng']]
+            : null;
+    }
+
     public static function zip(string $zip): string
     {
         return str($zip)->upper()->before('-')->replaceMatches('/\s+/', '')->value();

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Dishes\Tables;
 use App\Enums\DishStatus;
 use App\Models\Category;
 use App\Models\Dish;
+use App\Support\Money;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -59,8 +60,8 @@ class DishesTable
                     ->sortable(),
                 TextColumn::make('price')
                     ->label('Price')
-                    ->formatStateUsing(fn (Dish $record) => ($record->optionGroups->isNotEmpty() ? 'from ' : '').'$'.number_format((float) $record->price, 2))
-                    ->description(fn (Dish $record) => $record->dealSaving() ? 'Save $'.number_format($record->dealSaving(), 2) : null)
+                    ->formatStateUsing(fn (Dish $record) => ($record->optionGroups->isNotEmpty() ? 'from ' : '').Money::format((float) $record->price))
+                    ->description(fn (Dish $record) => $record->dealSaving() ? 'Save '.Money::format($record->dealSaving()) : null)
                     ->sortable(),
                 TextColumn::make('optionGroups.name')
                     ->label('Options')

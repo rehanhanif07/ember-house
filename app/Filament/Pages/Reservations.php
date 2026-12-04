@@ -7,6 +7,7 @@ use App\Models\ContactMessage;
 use App\Models\Reservation;
 use App\Reservations\BookingRules;
 use App\Reservations\CardHold;
+use App\Support\Money;
 use App\Support\Payments;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -126,7 +127,7 @@ class Reservations extends Page
 
     public function charge(int $id, CardHold $hold): void
     {
-        $this->fee($id, fn (Reservation $r) => $hold->chargeNoShow($r), fn (Reservation $r) => 'Charged $'.number_format($r->noShowFeeTotal(), 2)." to {$r->contact_name}’s {$r->card_label}");
+        $this->fee($id, fn (Reservation $r) => $hold->chargeNoShow($r), fn (Reservation $r) => 'Charged '.Money::format($r->noShowFeeTotal())." to {$r->contact_name}’s {$r->card_label}");
     }
 
     /** Let the card go: before the meal, or instead of charging for a no-show. */
@@ -273,7 +274,7 @@ class Reservations extends Page
                 ? $day->format('D, M j')
                 : $bookings->count().' '.str('booking')->plural($bookings->count()).' · '.(int) $expected->sum('party_size').' guests expected'.($done ? " · {$done} finished or no-show" : ''),
             'bookings' => $bookings->map(fn (Reservation $b) => $this->row($b)),
-            'holds' => $held->isEmpty() ? null : $held->count().' card '.str('hold')->plural($held->count()).' · $'.number_format($held->sum(fn (Reservation $b) => $b->noShowFeeTotal())).' protected',
+            'holds' => $held->isEmpty() ? null : $held->count().' card '.str('hold')->plural($held->count()).' · '.Money::format($held->sum(fn (Reservation $b) => $b->noShowFeeTotal()), 0).' protected',
             'canEdit' => $canEdit,
             'enquiries' => $canEdit ? $this->enquiries()->latest()->limit(10)->get() : collect(),
             'newEnquiries' => $canEdit ? $this->enquiries()->whereNull('handled_at')->count() : 0,
@@ -289,7 +290,7 @@ class Reservations extends Page
     /** @return array<string, mixed> */
     private function row(Reservation $b): array
     {
-        $fee = '$'.number_format($b->noShowFeeTotal(), 2);
+        $fee = Money::format($b->noShowFeeTotal());
         $canCheckIn = Gate::allows('checkIn', $b);
         $canFee = Gate::allows('chargeNoShow', $b) && Payments::cardEnabled();
 

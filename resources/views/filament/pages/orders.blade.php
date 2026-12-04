@@ -103,7 +103,7 @@
                     <div class="cu-points" role="group" aria-label="Refund">
                         @if ($asking === 'refund')
                             <div role="alertdialog" aria-label="Confirm refund" class="cu-confirm" style="border: 2px solid #A3261B; background: #FFFFFF;">
-                                <b style="color: #7A1F15;">Refund ${{ $confirming }} {{ $order['cash'] ? 'in cash' : 'to their card' }}?</b>
+                                <b style="color: #7A1F15;">Refund {{ \App\Support\Money::format($confirming) }} {{ $order['cash'] ? 'in cash' : 'to their card' }}?</b>
                                 <span>Reason: {{ $reason }}. The customer is emailed a receipt. Refunds can’t be undone.{{ $order['cash'] ? ' This only records it: give the customer the money yourself.' : '' }}</span>
                                 <div><button type="button" wire:click="stopAsking" class="cu-btn" style="flex: 1;">Go back</button><button type="button" wire:click="refund" wire:loading.attr="disabled" class="cu-btn cu-red" style="flex: 1;">Refund now</button></div>
                             </div>
@@ -118,7 +118,7 @@
                                             @foreach (range(1, $part['quantity']) as $n) <option value="{{ $n }}">{{ $n }} of {{ $part['quantity'] }}</option> @endforeach
                                         </select>
                                     @endif
-                                    <span>${{ number_format($part['amount'], 2) }}</span>
+                                    <span>{{ \App\Support\Money::format($part['amount']) }}</span>
                                 </div>
                             @endforeach
                             <small class="lo-small">Dish amounts include their tax and take off their share of any promo or reward.</small>

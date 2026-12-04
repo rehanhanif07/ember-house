@@ -5,6 +5,7 @@ namespace App\Filament\Resources\PromoCodes;
 use App\Enums\PromoType;
 use App\Filament\Resources\PromoCodes\Pages\ManagePromoCodes;
 use App\Models\PromoCode;
+use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -62,14 +63,14 @@ class PromoCodeResource extends Resource
                     ->required()
                     ->minValue(0.01)
                     ->maxValue(fn (Get $get) => self::isPercent($get('type')) ? 100 : 1000)
-                    ->prefix(fn (Get $get) => self::isPercent($get('type')) ? null : '$')
+                    ->prefix(fn (Get $get) => self::isPercent($get('type')) ? null : Money::sign())
                     ->suffix(fn (Get $get) => self::isPercent($get('type')) ? '%' : null),
                 Section::make('Limits')
                     ->description('All optional.')
                     ->columns(2)
                     ->columnSpanFull()
                     ->schema([
-                        TextInput::make('min_subtotal')->label('Minimum order')->numeric()->minValue(0)->prefix('$'),
+                        TextInput::make('min_subtotal')->label('Minimum order')->numeric()->minValue(0)->prefix(fn () => Money::sign()),
                         TextInput::make('max_uses')->label('Total uses')->numeric()->integer()->minValue(1),
                         TextInput::make('max_uses_per_customer')->label('Uses per customer')->numeric()->integer()->minValue(1),
                         Toggle::make('is_active')->label('Active')->default(true)->inline(false),
@@ -102,7 +103,7 @@ class PromoCodeResource extends Resource
                 TextColumn::make('limits')
                     ->label('Limits')
                     ->state(fn (PromoCode $record) => collect([
-                        $record->min_subtotal ? 'Min $'.number_format((float) $record->min_subtotal, 2) : null,
+                        $record->min_subtotal ? 'Min '.Money::format((float) $record->min_subtotal) : null,
                         $record->max_uses ? $record->max_uses.' uses' : null,
                         $record->max_uses_per_customer ? $record->max_uses_per_customer.' per customer' : null,
                         $record->ends_at ? 'Ends '.$record->ends_at->format('M j') : null,

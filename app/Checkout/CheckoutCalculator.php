@@ -3,12 +3,15 @@
 namespace App\Checkout;
 
 use App\Enums\Fulfilment;
+use App\Geo\DeliveryArea;
 use App\Loyalty\EmberClub;
+use App\Models\Address;
 use App\Models\OnlineOrdering;
 use App\Models\PromoCode;
 use App\Models\User;
 use App\Operations\Operations;
 use App\Ordering\OrderWindows;
+use App\Support\Money;
 
 /**
  * Works out what an order costs: priced items, promo, fees, tax and tip.
@@ -16,13 +19,13 @@ use App\Ordering\OrderWindows;
  */
 class CheckoutCalculator
 {
-    public function __construct(private CartPricer $pricer, private OrderWindows $windows, private EmberClub $club, private Operations $operations) {}
+    public function __construct(private CartPricer $pricer, private OrderWindows $windows, private EmberClub $club, private Operations $operations, private DeliveryArea $area) {}
 
     /**
      * @param  array<int, array{dishId: int, choiceIds?: array<int, int>, qty: int, note?: string|null}>  $lines
      * @return array<string, mixed>
      */
-    public function quote(User $user, array $lines, Fulfilment $fulfilment, OrderTiming $timing, ?string $promoCode, int $tipPercent, ?string $rewardKey = null): array
+    public function quote(User $user, array $lines, Fulfilment $fulfilment, OrderTiming $timing, ?string $promoCode, int $tipPercent, ?string $rewardKey = null, ?Address $address = null): array
     {
         $cart = $this->pricer->price($lines, $timing->menuMoment);
         $subtotal = $cart['subtotal'];
@@ -66,7 +69,12 @@ class CheckoutCalculator
 
         $delivery = $fulfilment === Fulfilment::Delivery;
         $freeDelivery = $subtotal >= (float) $this->operations->get('free_over');
-        $deliveryFee = $delivery && $count > 0 && ! $freeDelivery ? (float) $this->operations->get('delivery_fee') : 0.0;
+        // Finding the address on the map can take a moment, so only for deliveries with an address.
+        $where = $delivery && $address ? $this->area->check($address) : ['problem' => null, 'fee' => null, 'distance' => null];
+        $bands = $this->operations->bands();
+        // Before there's an address, the nearest band's fee: shown as "from".
+        $fee = $where['fee'] ?? ($bands !== [] && $this->operations->pin() ? $bands[0]['fee'] : (float) $this->operations->get('delivery_fee'));
+        $deliveryFee = $delivery && $count > 0 && ! $freeDelivery ? $fee : 0.0;
         $serviceFee = $count > 0 ? (float) $this->operations->get('service_fee') : 0.0;
         $tax = round($food * (float) $this->operations->get('tax') / 100, 2);
         $tipPercent = $delivery && in_array($tipPercent, $c['tip_percentages'], true) ? $tipPercent : 0;
@@ -90,6 +98,10 @@ class CheckoutCalculator
             'pointsEarned' => $this->club->pointsFor($food, $total, $user),
             'deliveryFee' => $deliveryFee,
             'freeDelivery' => $delivery && $freeDelivery,
+            // False while the fee is only the "from" price: the address isn't in yet.
+            'deliveryFeeKnown' => ! $delivery || $address !== null || $bands === [] || ! $this->operations->pin(),
+            'deliveryDistance' => $where['distance'],
+            'deliveryProblem' => $where['problem'],
             'serviceFee' => $serviceFee,
             'tax' => $tax,
             'tipPercent' => $tipPercent,
@@ -97,7 +109,7 @@ class CheckoutCalculator
             'total' => $total,
             'largeOrder' => $largeOrder,
             'minimumProblem' => $delivery && $count > 0 && $subtotal < $minimum
-                ? 'Delivery orders start at $'.number_format($minimum, 2).'. Add a little more, or choose pickup.'
+                ? 'Delivery orders start at '.Money::format($minimum).'. Add a little more, or choose pickup.'
                 : null,
             'timeProblem' => OnlineOrdering::current()->isPaused()
                 ? 'Online ordering is paused right now. Please try again a little later.'

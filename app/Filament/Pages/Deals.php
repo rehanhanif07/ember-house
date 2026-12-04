@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\DealItem;
 use App\Models\Dish;
 use App\Models\OptionGroup;
+use App\Support\Money;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -196,7 +197,7 @@ class Deals extends Page
         $worth = $builder->worth($items);
 
         if ($this->form['pricing'] === 'fixed' && (float) $this->form['price'] >= $worth) {
-            $this->addError('form.price', 'The deal price should be lower than $'.number_format($worth, 2).'.');
+            $this->addError('form.price', 'The deal price should be lower than '.Money::format($worth).'.');
 
             return;
         }
@@ -248,9 +249,9 @@ class Deals extends Page
                 default => 'Live',
             },
             'items' => $deal->dealItems->isEmpty() ? $deal->description : $deal->dealItems->map(fn (DealItem $i) => $i->label())->join(' · '),
-            'price' => '$'.number_format((float) $deal->price, 2),
-            'regular' => $saving ? '$'.number_format((float) $deal->compare_at_price, 2) : null,
-            'saving' => $saving ? 'Save $'.number_format($saving, 2).' ('.round($saving / (float) $deal->compare_at_price * 100).'%)' : 'No saving yet',
+            'price' => Money::format((float) $deal->price),
+            'regular' => $saving ? Money::format((float) $deal->compare_at_price) : null,
+            'saving' => $saving ? 'Save '.Money::format($saving).' ('.round($saving / (float) $deal->compare_at_price * 100).'%)' : 'No saving yet',
             'schedule' => DealBuilder::SCHEDULES[$this->schedule($deal)]['label'] ?? ($deal->availability_label ?: 'Own hours'),
             'where' => implode(' + ', array_keys(array_filter(['Homepage' => $deal->show_on_home, 'Menu' => $deal->show_on_menu]))) ?: 'Not shown',
         ];
@@ -264,7 +265,7 @@ class Deals extends Page
         $dearest = $builder->worth($items, dearest: true);
         $price = $builder->price($this->form['pricing'], (float) $this->form['price'], (int) $this->form['percent'], $worth);
         $saves = $price > 0 && $worth > $price;
-        $money = fn (float $amount) => '$'.number_format($amount, 2);
+        $money = fn (float $amount) => Money::format($amount);
         $extra = OptionGroup::query()
             ->whereNull('deal_item_id')
             ->when($this->editing, fn ($query) => $query->whereHas('dishes', fn ($dishes) => $dishes->whereKey($this->editing)), fn ($query) => $query->whereRaw('false'))

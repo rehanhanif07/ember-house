@@ -115,4 +115,10 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    // resources/views/vendor/mail/html/themes/ember.css styles every standard email.
+    'markdown' => [
+        'theme' => 'ember',
+        'paths' => [resource_path('views/vendor/mail')],
+    ],
+
 ];

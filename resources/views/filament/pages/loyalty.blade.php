@@ -11,7 +11,7 @@
                         @include('filament.pages.switch', ['on' => $rules['is_on'], 'key' => 'is_on', 'label' => 'Loyalty program on'])
                     </div>
                     <div class="lo-two">
-                        <label class="lo-field">Points per $1 spent
+                        <label class="lo-field">Points per {{ \App\Support\Money::sign() }}1 spent
                             <input type="text" inputmode="decimal" maxlength="5" wire:model.live.debounce.400ms="rules.points_per_dollar" class="cu-input" @error('rules.points_per_dollar') aria-invalid="true" @enderror>
                             @error('rules.points_per_dollar') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
                         </label>
@@ -70,7 +70,7 @@
                         <h2 id="lo-rewards">Rewards</h2>
                         <span class="eh-note">{{ $cost }}</span>
                     </div>
-                    <div aria-hidden="true" class="lo-reward lo-reward-head"><span>Points</span><span>Reward</span><span>Worth ($)</span><span></span></div>
+                    <div aria-hidden="true" class="lo-reward lo-reward-head"><span>Points</span><span>Reward</span><span>Worth ({{ \App\Support\Money::sign() }})</span><span></span></div>
                     @foreach ($rewards as $i => $reward)
                         <div wire:key="reward-{{ $reward['id'] ?? 'new' }}-{{ $i }}" style="display: flex; flex-direction: column; gap: 4px;">
                             <div class="lo-reward">

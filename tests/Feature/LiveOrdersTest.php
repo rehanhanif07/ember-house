@@ -103,7 +103,7 @@ class LiveOrdersTest extends TestCase
         $this->assertFalse($one->join($order->user, 'EH-1'));
     }
 
-    public function test_the_alert_lists_orders_waiting_to_be_accepted(): void
+    public function test_every_staff_page_has_the_waiting_orders_and_the_kitchen_count(): void
     {
         $now = $this->order();
         $soon = $this->order(['scheduled_for' => now()->addMinutes(20)]);
@@ -113,7 +113,7 @@ class LiveOrdersTest extends TestCase
         $this->actingAs(User::factory()->create()->assignRole('staff'));
 
         foreach (['orders', 'kitchen', 'availability', 'today'] as $page) {
-            $this->get("/staff/{$page}")->assertInertia(fn ($p) => $p->where('today.waiting', [$now->number, $soon->number]));
+            $this->get("/staff/{$page}")->assertInertia(fn ($p) => $p->where('today.waiting', [$now->number, $soon->number])->where('today.cooking', 1));
         }
     }
 }

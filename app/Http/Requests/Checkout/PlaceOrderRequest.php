@@ -19,10 +19,6 @@ class PlaceOrderRequest extends QuoteRequest
             ...parent::rules(),
             'phone' => ['required', 'string', 'regex:/^[0-9+()\-.\s]{7,30}$/'],
             'sms_updates' => ['boolean'],
-            'address_id' => [
-                'nullable',
-                Rule::exists('addresses', 'id')->where('user_id', $this->user()->id),
-            ],
             'address.line1' => [Rule::requiredIf($newAddress), 'nullable', 'string', 'max:120'],
             'address.line2' => ['nullable', 'string', 'max:80'],
             'address.city' => [Rule::requiredIf($newAddress), 'nullable', 'string', 'max:80'],

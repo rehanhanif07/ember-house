@@ -149,7 +149,9 @@ class MenuCatalog
             'scheduleDays' => $o['schedule_days'],
             'scheduleLeadMinutes' => (int) $operations->get('notice'),
             'asapLeadMinutes' => $o['asap_lead_minutes'],
-            'deliveryFee' => (float) $operations->get('delivery_fee'),
+            // With distance bands, the nearest band's: "from".
+            'deliveryFee' => ($bands = $operations->bands()) && $operations->pin() ? $bands[0]['fee'] : (float) $operations->get('delivery_fee'),
+            'deliveryFeeFrom' => $operations->bands() !== [] && $operations->pin() !== null && count(array_unique(array_column($operations->bands(), 'fee'))) > 1,
             'freeDeliveryOver' => (float) $operations->get('free_over'),
             'deliveryEta' => $online->quoted(config('ember.delivery.eta')),
             'pickupEta' => $online->quoted(config('ember.pickup.eta')),

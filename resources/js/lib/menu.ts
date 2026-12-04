@@ -65,7 +65,10 @@ export type Ordering = {
     scheduleDays: number;
     scheduleLeadMinutes: number;
     asapLeadMinutes: number;
+    /** With distance bands, the nearest band's fee. */
     deliveryFee: number;
+    /** The fee depends on distance, so it's a "from" price. */
+    deliveryFeeFrom: boolean;
     freeDeliveryOver: number;
     deliveryEta: string;
     pickupEta: string;
@@ -82,13 +85,27 @@ export type OrderTime = { dayOffset: number; minutes: number } | null;
 /** Selected choice ids per option group. */
 export type Selection = Record<number, number[]>;
 
-const moneyFormat = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
+const amountFormat = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
 });
 
+let currencySign = '$';
+
+/** Set from the server on every page (Admin → Hours & delivery). */
+export function setCurrencySign(sign: string | undefined): void {
+    currencySign = sign?.trim() || '$';
+}
+
+export function currency(): string {
+    return currencySign;
+}
+
+/** "$12.50", or "Rs 1,200.00": a sign made of letters gets a space. */
 export function money(amount: number): string {
-    return moneyFormat.format(amount);
+    const gap = /\p{L}$/u.test(currencySign) ? ' ' : '';
+
+    return `${amount < 0 ? '-' : ''}${currencySign}${gap}${amountFormat.format(Math.abs(amount))}`;
 }
 
 export function toMinutes(time: string): number {

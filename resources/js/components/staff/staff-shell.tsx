@@ -30,6 +30,8 @@ export type StaffToday = {
     scheduledWaiting: number;
     /** Numbers of the orders to accept now. */
     waiting: string[];
+    /** Orders being cooked. */
+    cooking: number;
     online: { status: 'open' | 'busy' | 'paused'; extraMinutes: number };
 };
 
@@ -50,14 +52,12 @@ export function StaffShell({
     current,
     title,
     today,
-    badges = {},
     canManageOrders = true,
     children,
 }: {
     current: 'kitchen' | 'orders' | 'today' | 'availability';
     title: string;
     today: StaffToday;
-    badges?: Partial<Record<string, number>>;
     /** Kitchen-only staff don't see the orders board. */
     canManageOrders?: boolean;
     children: ReactNode;
@@ -77,7 +77,7 @@ export function StaffShell({
                       label: 'Orders',
                       href: orders().url,
                       icon: <ShoppingBag className="size-6" />,
-                      badge: badges.orders,
+                      badge: today.waiting.length,
                   },
               ]
             : []),
@@ -86,7 +86,7 @@ export function StaffShell({
             label: 'Kitchen',
             href: kitchen().url,
             icon: <AppLogoIcon className="size-6" />,
-            badge: badges.kitchen,
+            badge: today.cooking,
         },
         {
             key: 'availability',

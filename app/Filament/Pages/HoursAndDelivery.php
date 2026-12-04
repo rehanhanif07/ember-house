@@ -5,14 +5,17 @@ namespace App\Filament\Pages;
 use App\Enums\Ability;
 use App\Enums\OrderStatus;
 use App\Enums\ReservationStatus;
+use App\Geo\Geocoder;
 use App\Models\Order;
 use App\Models\Reservation;
 use App\Operations\Operations;
+use App\Support\Money;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Validation\Rule;
 
 /** Opening hours, time slots, delivery and fees. Nothing changes until Save. */
 class HoursAndDelivery extends Page
@@ -29,6 +32,8 @@ class HoursAndDelivery extends Page
     ];
 
     private const MAX_PER_WINDOW = 30;
+
+    private const MAX_BANDS = 8;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
@@ -92,6 +97,26 @@ class HoursAndDelivery extends Page
         }
     }
 
+    public function setUnit(string $unit): void
+    {
+        $this->ops['unit'] = $unit === 'km' ? 'km' : 'mi';
+    }
+
+    public function addBand(): void
+    {
+        if (count($this->ops['bands']) < self::MAX_BANDS) {
+            $last = end($this->ops['bands']) ?: null;
+            $this->ops['bands'][] = ['upto' => is_numeric($last['upto'] ?? null) ? (string) ((float) $last['upto'] + 3) : '3', 'fee' => ''];
+        }
+    }
+
+    public function removeBand(int $index): void
+    {
+        unset($this->ops['bands'][$index]);
+        $this->ops['bands'] = array_values($this->ops['bands']);
+        $this->resetValidation();
+    }
+
     public function changeLimit(int $by): void
     {
         $this->ops['per_window'] = max(1, min(self::MAX_PER_WINDOW, (int) $this->ops['per_window'] + ($by > 0 ? 1 : -1)));
@@ -130,6 +155,23 @@ class HoursAndDelivery extends Page
         $this->ops['holidays'] = array_values($this->ops['holidays']);
     }
 
+    /** Puts the restaurant's pin where its address is on the map. Save keeps it. */
+    public function findPin(Geocoder $geocoder): void
+    {
+        $this->resetValidation(['ops.lat', 'ops.lng']);
+        $found = $geocoder->find(config('ember.address').', '.config('ember.city_line'));
+
+        if (! $found) {
+            $this->addError('ops.lat', 'We couldn’t find '.config('ember.address').' on the map. Enter the numbers yourself: on openstreetmap.org, right-click the restaurant and choose “Show address”.');
+
+            return;
+        }
+
+        $this->ops['lat'] = (string) round($found['lat'], 6);
+        $this->ops['lng'] = (string) round($found['lng'], 6);
+        Notification::make()->title('Pin found. Check it on the map, then save.')->success()->send();
+    }
+
     public function save(Operations $operations): void
     {
         $money = ['required', 'numeric', 'decimal:0,2'];
@@ -156,6 +198,13 @@ class HoursAndDelivery extends Page
             'ops.tax' => ['required', 'numeric', 'decimal:0,3', 'between:0,30'],
             'ops.service_fee' => [...$money, 'between:0,100'],
             'ops.zips' => ['nullable', 'string', 'max:2000', 'regex:/^[A-Za-z0-9\s,\-]*$/'],
+            'ops.unit' => ['required', 'in:mi,km'],
+            'ops.bands' => ['present', 'array', 'max:'.self::MAX_BANDS],
+            'ops.bands.*.upto' => ['required', 'numeric', 'between:0.1,100', 'distinct'],
+            'ops.bands.*.fee' => [...$money, 'between:0,100'],
+            'ops.lat' => ['nullable', Rule::requiredIf(fn () => $this->ops['bands'] !== [] || filled($this->ops['lng'])), 'numeric', 'between:-90,90'],
+            'ops.lng' => ['nullable', Rule::requiredIf(fn () => $this->ops['bands'] !== [] || filled($this->ops['lat'])), 'numeric', 'between:-180,180'],
+            'ops.currency' => ['required', 'string', 'max:4', 'regex:/^[^\d\s.,-][^\d.,-]{0,3}$/u'],
         ], [
             'ops.large_amount.*' => 'Use 1 to 10,000.',
             'ops.delivery_fee.*' => 'Use 0 to 100.',
@@ -164,6 +213,14 @@ class HoursAndDelivery extends Page
             'ops.tax.*' => 'Use 0 to 30.',
             'ops.service_fee.*' => 'Use 0 to 100.',
             'ops.zips.*' => 'Use ZIP codes with commas between them.',
+            'ops.bands.*.upto.distinct' => 'Each band needs a different distance.',
+            'ops.bands.*.upto.*' => 'Use 0.1 to 100.',
+            'ops.bands.*.fee.*' => 'Use 0 to 100.',
+            'ops.lat.required' => 'Set where the restaurant is first.',
+            'ops.lng.required' => 'Set where the restaurant is first.',
+            'ops.currency.*' => 'Use up to 4 characters, like $, £, € or Rs.',
+            'ops.lat.*' => 'Use a latitude from -90 to 90, like 31.5204.',
+            'ops.lng.*' => 'Use a longitude from -180 to 180, like 74.3587.',
         ])['ops'];
 
         $today = now(config('ember.timezone'))->toDateString();
@@ -171,6 +228,13 @@ class HoursAndDelivery extends Page
         foreach (['large_amount', 'delivery_fee', 'free_over', 'min_order', 'tax', 'service_fee'] as $key) {
             $data[$key] = (float) $data[$key];
         }
+
+        foreach (['lat', 'lng'] as $key) {
+            $data[$key] = ($data[$key] ?? '') === '' ? null : (float) $data[$key];
+        }
+
+        $data['currency'] = trim($data['currency']);
+        $data['bands'] = collect($data['bands'])->map(fn (array $b) => ['upto' => (float) $b['upto'], 'fee' => (float) $b['fee']])->sortBy('upto')->values()->all();
 
         $data['holidays'] = collect($data['holidays'])->where('date', '>=', $today)->sortBy('date')->values()->all();
         $data['zips'] = collect(explode(',', (string) ($data['zips'] ?? '')))->map(fn (string $z) => Operations::zip($z))->filter()->unique()->values()->all();
@@ -189,6 +253,7 @@ class HoursAndDelivery extends Page
     protected function getViewData(): array
     {
         $o = $this->ops;
+        $bands = $o['bands'];
 
         return [
             'opening' => self::opening(),
@@ -198,8 +263,12 @@ class HoursAndDelivery extends Page
                 'date' => CarbonImmutable::parse($h['date'])->format('D, M j, Y'),
                 'hours' => Operations::text($h),
             ]),
-            'summary' => "Delivery in {$o['delivery_slot']}-min slots, pickup in {$o['pickup_slot']}-min slots. Orders over \${$o['large_amount']} need {$o['large_hours']} hours’ notice. "
-                ."Delivery for \${$o['delivery_fee']}, free over \${$o['free_over']}".(trim((string) $o['zips']) === '' ? '.' : ', to the ZIP codes listed.'),
+            'summary' => "Delivery in {$o['delivery_slot']}-min slots, pickup in {$o['pickup_slot']}-min slots. Orders over ".Money::format((float) $o['large_amount'])." need {$o['large_hours']} hours’ notice. "
+                .($bands === [] ? 'Delivery for '.Money::format((float) $o['delivery_fee']) : 'Delivery by distance').', free over '.Money::format((float) $o['free_over']).match (true) {
+                    $bands !== [] && is_numeric(end($bands)['upto'] ?? null) => ', up to '.(float) end($bands)['upto']." {$o['unit']} away.",
+                    trim((string) $o['zips']) !== '' => ', to the ZIP codes listed.',
+                    default => '.',
+                },
             'dirty' => $this->saved() != $o,
         ];
     }
@@ -231,9 +300,14 @@ class HoursAndDelivery extends Page
      */
     private function saved(): array
     {
-        $data = app(Operations::class)->all();
+        $operations = app(Operations::class);
+        $data = $operations->all();
 
-        return [...$data, 'zips' => implode(', ', $data['zips'])];
+        return [...$data, 'zips' => implode(', ', $data['zips']), ...collect(['lat', 'lng'])->mapWithKeys(fn (string $k) => [$k => isset($data[$k]) ? (string) $data[$k] : '']),
+            'unit' => $operations->unit(),
+            'bands' => collect($operations->bands())->map(fn (array $b) => ['upto' => (string) $b['upto'], 'fee' => number_format($b['fee'], 2, '.', '')])->all(),
+            'currency' => Money::sign(),
+        ];
     }
 
     /** @return array<string, string> half hours from 6 am to 11:30 pm */
