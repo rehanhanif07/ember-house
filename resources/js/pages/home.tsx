@@ -263,7 +263,7 @@ export default function Home({
                             {shown.map((d) => (
                                 <article
                                     key={d.slug}
-                                    className="flex flex-col rounded-[28px] border border-ember-line bg-white p-3"
+                                    className="eh-dish flex flex-col rounded-[28px] border border-ember-line bg-white p-3"
                                 >
                                     <div className="relative h-[250px] overflow-hidden rounded-[20px] bg-ember-sand">
                                         {d.image && (
@@ -354,7 +354,7 @@ export default function Home({
                             {deals.map((d, i) => (
                                 <article
                                     key={d.slug}
-                                    className="relative flex min-h-[440px] flex-col justify-end overflow-hidden rounded-[28px] bg-ember-charcoal text-ember-cream"
+                                    className="eh-deal relative flex min-h-[440px] flex-col justify-end overflow-hidden rounded-[28px] bg-ember-charcoal text-ember-cream"
                                 >
                                     {d.image && (
                                         <img

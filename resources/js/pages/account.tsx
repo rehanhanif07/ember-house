@@ -673,7 +673,7 @@ function Favorites({ favorites }: Props) {
                     {favorites.map((f) => (
                         <article
                             key={f.slug}
-                            className="flex flex-col overflow-hidden rounded-3xl border border-ember-line bg-white"
+                            className="eh-dish flex flex-col overflow-hidden rounded-3xl border border-ember-line bg-white"
                         >
                             <div className="relative h-40 bg-ember-sand">
                                 {f.image ? (
