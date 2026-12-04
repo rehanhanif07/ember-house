@@ -58,6 +58,12 @@ class Deals extends Page
         return auth()->user()?->can(Ability::PromotionsManage->value) ?? false;
     }
 
+    /** The Deals & promos item stays lit on the Promo codes tab. */
+    public static function getNavigationItemActiveRoutePattern(): string|array
+    {
+        return [static::getRouteName(), PromoCodes::getRouteName()];
+    }
+
     /** canAccess only runs when the page opens; this covers every click after that. */
     public function hydrate(): void
     {
@@ -66,7 +72,7 @@ class Deals extends Page
 
     public function getHeader(): ?View
     {
-        return view('filament.pages.deals-header');
+        return view('filament.pages.menu-header', ['section' => 'deals', 'tab' => 'deals', 'action' => ['label' => '+ Create deal', 'click' => 'create']]);
     }
 
     /** Editing a field clears its error. */

@@ -24,9 +24,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $ends_at
  * @property int|null $max_uses
  * @property int|null $max_uses_per_customer
+ * @property bool $first_order_only
  * @property bool $is_active
  */
-#[Fillable(['code', 'description', 'type', 'value', 'min_subtotal', 'starts_at', 'ends_at', 'max_uses', 'max_uses_per_customer', 'is_active'])]
+#[Fillable(['code', 'description', 'type', 'value', 'min_subtotal', 'starts_at', 'ends_at', 'max_uses', 'max_uses_per_customer', 'first_order_only', 'is_active'])]
 class PromoCode extends Model
 {
     /** @use HasFactory<PromoCodeFactory> */
@@ -49,6 +50,7 @@ class PromoCode extends Model
             'ends_at' => 'datetime',
             'max_uses' => 'integer',
             'max_uses_per_customer' => 'integer',
+            'first_order_only' => 'boolean',
             'is_active' => 'boolean',
         ];
     }
@@ -96,23 +98,32 @@ class PromoCode extends Model
             return 'You’ve already used this code.';
         }
 
+        if ($this->first_order_only && $user->orders()->whereNotIn('status', [OrderStatus::Cancelled->value, OrderStatus::AwaitingPayment->value])->exists()) {
+            return 'This code is for your first order only.';
+        }
+
         return null;
     }
 
+    /** Off the food. Free delivery codes take off the delivery fee instead, in the checkout. */
     public function discountOn(float $subtotal): float
     {
-        $discount = $this->type === PromoType::Percent
-            ? $subtotal * (float) $this->value / 100
-            : (float) $this->value;
+        $discount = match ($this->type) {
+            PromoType::Percent => $subtotal * (float) $this->value / 100,
+            PromoType::Fixed => (float) $this->value,
+            PromoType::FreeDelivery => 0.0,
+        };
 
         return round(min($discount, $subtotal), 2);
     }
 
-    /** "10% off" or "$5.00 off" */
+    /** "10% off", "$5.00 off" or "Free delivery" */
     public function summary(): string
     {
-        return $this->type === PromoType::Percent
-            ? rtrim(rtrim(number_format((float) $this->value, 2), '0'), '.').'% off'
-            : Money::format((float) $this->value).' off';
+        return match ($this->type) {
+            PromoType::Percent => rtrim(rtrim(number_format((float) $this->value, 2), '0'), '.').'% off',
+            PromoType::Fixed => Money::format((float) $this->value).' off',
+            PromoType::FreeDelivery => 'Free delivery',
+        };
     }
 }

@@ -5,9 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\Ability;
 use App\Enums\DishStatus;
 use App\Enums\OrderStatus;
-use App\Filament\Resources\Dishes\DishResource;
 use App\Filament\Resources\Messages\MessageResource;
-use App\Filament\Resources\PromoCodes\PromoCodeResource;
 use App\Models\ContactMessage;
 use App\Models\Dish;
 use App\Models\OnlineOrdering;
@@ -113,7 +111,7 @@ class Overview extends Dashboard
                 $items[] = [
                     'text' => $soldOut.' '.str('dish')->plural($soldOut).' marked sold out',
                     'action' => 'Open menu',
-                    'url' => $user->can(Ability::MenuEdit->value) ? DishResource::getUrl() : route('staff.availability'),
+                    'url' => $user->can(Ability::MenuEdit->value) ? MenuProducts::getUrl() : route('staff.availability'),
                 ];
             }
         }
@@ -131,7 +129,7 @@ class Overview extends Dashboard
                 $items[] = [
                     'text' => "{$promo->code} promo ends {$promo->ends_at->setTimezone(config('ember.timezone'))->format('M j')} ({$used})",
                     'action' => 'View',
-                    'url' => PromoCodeResource::getUrl(),
+                    'url' => PromoCodes::getUrl(),
                 ];
             }
         }

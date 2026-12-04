@@ -60,6 +60,8 @@ type Quote = {
     promo: { code: string; summary: string } | null;
     promoError: string | null;
     discount: number;
+    /** The discount, or the delivery fee a free delivery code waived. */
+    promoSaving: number;
     reward: { key: string; name: string } | null;
     rewardError: string | null;
     rewardValue: number;
@@ -1120,7 +1122,7 @@ export default function CheckoutPage({
                                 {celebration > 0 && quote?.promo && (
                                     <PromoCelebration
                                         key={celebration}
-                                        saved={money(quote.discount)}
+                                        saved={money(quote.promoSaving)}
                                     />
                                 )}
                                 {quote?.promo ? (

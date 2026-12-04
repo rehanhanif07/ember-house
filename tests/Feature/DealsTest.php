@@ -185,7 +185,7 @@ class DealsTest extends TestCase
             ->assertSet('extraGroups', [(string) $spice->id])
             ->call('changeQuantity', 1, -1)->call('save')->assertHasNoErrors();
         $this->assertSame(2, $deal->optionGroups()->count());
-        $this->get('/admin/option-groups')->assertOk()->assertDontSee('Deal item');
+        $this->actingAs($this->manager)->get('/admin/menu/options')->assertOk()->assertDontSee('Deal item');
     }
 
     public function test_ordinary_dishes_cannot_be_changed_from_here(): void

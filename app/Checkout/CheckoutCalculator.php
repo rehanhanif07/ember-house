@@ -3,6 +3,7 @@
 namespace App\Checkout;
 
 use App\Enums\Fulfilment;
+use App\Enums\PromoType;
 use App\Geo\DeliveryArea;
 use App\Loyalty\EmberClub;
 use App\Models\Address;
@@ -42,6 +43,10 @@ class CheckoutCalculator
                 ? $promo->problemFor($user, $subtotal, OrderTiming::now())
                 : 'We don’t recognise that code.';
 
+            if (! $promoError && $promo->type === PromoType::FreeDelivery && $fulfilment !== Fulfilment::Delivery) {
+                $promoError = 'This code gives free delivery, so it works on delivery orders.';
+            }
+
             if ($promoError) {
                 $promo = null;
             } else {
@@ -68,13 +73,15 @@ class CheckoutCalculator
         $food = round(max(0, $subtotal - $discount - $rewardValue), 2);
 
         $delivery = $fulfilment === Fulfilment::Delivery;
-        $freeDelivery = $subtotal >= (float) $this->operations->get('free_over');
+        $freeDelivery = $subtotal >= (float) $this->operations->get('free_over') || $promo?->type === PromoType::FreeDelivery;
         // Finding the address on the map can take a moment, so only for deliveries with an address.
         $where = $delivery && $address ? $this->area->check($address) : ['problem' => null, 'fee' => null, 'distance' => null];
         $bands = $this->operations->bands();
         // Before there's an address, the nearest band's fee: shown as "from".
         $fee = $where['fee'] ?? ($bands !== [] && $this->operations->pin() ? $bands[0]['fee'] : (float) $this->operations->get('delivery_fee'));
         $deliveryFee = $delivery && $count > 0 && ! $freeDelivery ? $fee : 0.0;
+        // What a free delivery code saves: the fee, unless the order was free to deliver anyway.
+        $waived = $promo?->type === PromoType::FreeDelivery && $delivery && $count > 0 && $subtotal < (float) $this->operations->get('free_over') ? $fee : 0.0;
         $serviceFee = $count > 0 ? (float) $this->operations->get('service_fee') : 0.0;
         $tax = round($food * (float) $this->operations->get('tax') / 100, 2);
         $tipPercent = $delivery && in_array($tipPercent, $c['tip_percentages'], true) ? $tipPercent : 0;
@@ -92,6 +99,8 @@ class CheckoutCalculator
             'promo' => $promo ? ['id' => $promo->id, 'code' => $promo->code, 'summary' => $promo->summary()] : null,
             'promoError' => $promoError,
             'discount' => $discount,
+            // For "You saved $X" when a code is applied.
+            'promoSaving' => round($discount + $waived, 2),
             'reward' => $reward,
             'rewardError' => $rewardError,
             'rewardValue' => $rewardValue,
