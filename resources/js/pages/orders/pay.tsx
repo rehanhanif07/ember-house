@@ -16,13 +16,20 @@ type Props = {
     order: { number: string; total: number };
     stripeKey: string;
     clientSecret: string;
+    /** Shows saved cards and "save for next time" in Stripe's form. */
+    customerSessionSecret: string | null;
 };
 
 /**
  * Card, Apple Pay and Google Pay through Stripe's Payment Element.
  * Card details are typed into Stripe's own fields and never reach our server.
  */
-export default function OrderPay({ order, stripeKey, clientSecret }: Props) {
+export default function OrderPay({
+    order,
+    stripeKey,
+    clientSecret,
+    customerSessionSecret,
+}: Props) {
     const stripe = useMemo(() => loadStripe(stripeKey), [stripeKey]);
 
     return (
@@ -48,6 +55,12 @@ export default function OrderPay({ order, stripeKey, clientSecret }: Props) {
                     stripe={stripe}
                     options={{
                         clientSecret,
+                        ...(customerSessionSecret
+                            ? {
+                                  customerSessionClientSecret:
+                                      customerSessionSecret,
+                              }
+                            : {}),
                         appearance: {
                             theme: 'stripe',
                             variables: {

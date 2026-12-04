@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\AccountController;
 use App\Http\Controllers\Account\AddressController;
 use App\Http\Controllers\Account\CancelOrderController;
+use App\Http\Controllers\Account\PaymentMethodController;
 use App\Http\Controllers\Account\ProfileController as AccountProfileController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
@@ -64,6 +65,8 @@ Route::middleware('auth')->group(function () {
     Route::post('account/addresses', [AddressController::class, 'store'])->name('account.addresses.store');
     Route::post('account/addresses/{address}/default', [AddressController::class, 'makeDefault'])->name('account.addresses.default');
     Route::delete('account/addresses/{address}', [AddressController::class, 'destroy'])->name('account.addresses.destroy');
+    Route::post('account/cards/{card}/default', [PaymentMethodController::class, 'makeDefault'])->middleware('throttle:20,1,cards')->name('account.cards.default');
+    Route::delete('account/cards/{card}', [PaymentMethodController::class, 'destroy'])->middleware('throttle:20,1,cards')->name('account.cards.destroy');
 
     Route::post('reservations', [ReservationController::class, 'store'])->middleware('throttle:10,1,booking')->name('reservations.store');
     Route::get('reservations/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');

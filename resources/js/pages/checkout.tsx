@@ -132,9 +132,8 @@ export default function CheckoutPage({
         cart.orderTime !== null || closedNote !== null,
     );
     const [dayTab, setDayTab] = useState(cart.orderTime?.dayOffset ?? 0);
-    const [payment, setPayment] = useState<PaymentChoice>(
-        checkout.cardEnabled ? 'card' : 'cash',
-    );
+    // Cash on delivery (or at pickup) is chosen until the customer picks card.
+    const [payment, setPayment] = useState<PaymentChoice>('cash');
     const [tip, setTip] = useState(checkout.defaultTip);
     const [promoInput, setPromoInput] = useState('');
     const [appliedPromo, setAppliedPromo] = useState<string | null>(null);

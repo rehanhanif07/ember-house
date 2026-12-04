@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderRefund;
 use App\Orders\OrderTracking;
+use App\Payments\SavedCards;
 use App\Support\Payments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -93,7 +94,7 @@ class OrderController extends Controller
     }
 
     /** Card payment page (Stripe Payment Element). */
-    public function pay(Request $request, Order $order): Response|RedirectResponse
+    public function pay(Request $request, Order $order, SavedCards $cards): Response|RedirectResponse
     {
         Gate::authorize('view', $order);
 
@@ -102,6 +103,8 @@ class OrderController extends Controller
         }
 
         $user = $request->user();
+        // Made first, so the payment belongs to the customer and their saved cards can be offered.
+        $formSecret = $cards->formSecret($user);
         $payment = $order->stripe_payment_intent ? $user->findPayment($order->stripe_payment_intent) : null;
 
         if (! $payment) {
@@ -116,11 +119,13 @@ class OrderController extends Controller
             'order' => ['number' => $order->number, 'total' => (float) $order->total],
             'stripeKey' => config('cashier.key'),
             'clientSecret' => $payment->clientSecret(),
+            // Saved cards and "save for next time", for payments made for this customer.
+            'customerSessionSecret' => $formSecret && $payment->customer === $user->stripe_id ? $formSecret : null,
         ]);
     }
 
     /** Stripe sends the customer back here after they confirm the payment. */
-    public function paymentReturn(Request $request, Order $order): RedirectResponse
+    public function paymentReturn(Request $request, Order $order, SavedCards $cards): RedirectResponse
     {
         Gate::authorize('view', $order);
 
@@ -129,6 +134,7 @@ class OrderController extends Controller
 
             if ($payment?->isSucceeded()) {
                 $order->markPaid();
+                $cards->rememberFirst($request->user(), $payment->payment_method);
             }
         }
 

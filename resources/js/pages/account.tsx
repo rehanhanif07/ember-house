@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
+    CreditCard,
     Heart,
     MapPin,
     Plus,
@@ -24,6 +25,10 @@ import {
     destroy as destroyAddress,
     store as storeAddress,
 } from '@/routes/account/addresses';
+import {
+    defaultMethod as makeDefaultCard,
+    destroy as destroyCard,
+} from '@/routes/account/cards';
 import { update as updateProfile } from '@/routes/account/profile';
 import { destroy as unfavourite } from '@/routes/favourites';
 import { cancel as cancelOrder, show as showOrder } from '@/routes/orders';
@@ -40,6 +45,7 @@ type Tab =
     | 'bookings'
     | 'favorites'
     | 'addresses'
+    | 'payments'
     | 'profile';
 
 type OrderSummary = {
@@ -120,6 +126,19 @@ type Props = {
     }[];
     addresses: Address[];
     freeCancelHours: number;
+    cardsEnabled: boolean;
+    /** "Visa •••• 4242", or null with no saved card. */
+    defaultCard: string | null;
+    /** Only filled on the Payment methods tab; null when Stripe didn't answer. */
+    cards: SavedCard[] | null;
+};
+
+type SavedCard = {
+    id: string;
+    brand: string;
+    last4: string;
+    expires: string;
+    default: boolean;
 };
 
 const TABS: { key: Tab; label: string }[] = [
@@ -128,6 +147,7 @@ const TABS: { key: Tab; label: string }[] = [
     { key: 'bookings', label: 'Bookings' },
     { key: 'favorites', label: 'Favorites' },
     { key: 'addresses', label: 'Addresses' },
+    { key: 'payments', label: 'Payment methods' },
     { key: 'profile', label: 'Profile' },
 ];
 
@@ -178,7 +198,9 @@ export default function Account(props: Props) {
                     aria-label="Account"
                     className="flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto pb-1 lg:w-[220px] lg:flex-col lg:overflow-visible"
                 >
-                    {TABS.map((t) => (
+                    {TABS.filter(
+                        (t) => t.key !== 'payments' || props.cardsEnabled,
+                    ).map((t) => (
                         <button
                             key={t.key}
                             type="button"
@@ -202,6 +224,7 @@ export default function Account(props: Props) {
                     {tab === 'bookings' && <Bookings {...props} />}
                     {tab === 'favorites' && <Favorites {...props} />}
                     {tab === 'addresses' && <Addresses {...props} />}
+                    {tab === 'payments' && <PaymentMethods {...props} />}
                     {tab === 'profile' && <Profile {...props} />}
                 </div>
             </main>
@@ -220,6 +243,8 @@ function Overview({
     favorites,
     addresses,
     bookings,
+    cardsEnabled,
+    defaultCard,
     go,
 }: Props & { go: (t: Tab) => void }) {
     const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0];
@@ -316,6 +341,14 @@ function Overview({
                     }
                     onClick={() => go('addresses')}
                 />
+                {cardsEnabled && (
+                    <Tile
+                        icon={<CreditCard className="size-5" />}
+                        title="Default payment"
+                        detail={defaultCard ?? 'Cash on delivery'}
+                        onClick={() => go('payments')}
+                    />
+                )}
                 <Tile
                     icon={<CalendarDays className="size-5" />}
                     title="Next booking"
@@ -651,6 +684,119 @@ function Bookings({ bookings }: Props) {
                     </ul>
                 </Panel>
             )}
+        </div>
+    );
+}
+
+/* ---------- Payment methods ---------- */
+
+function PaymentMethods({ cards }: Props) {
+    const { errors } = usePage().props as { errors: Record<string, string> };
+    const [busy, setBusy] = useState<string | null>(null);
+
+    const act = (id: string, remove: boolean) => {
+        if (
+            remove &&
+            !window.confirm(
+                'Remove this card? You can save it again next time you pay.',
+            )
+        ) {
+            return;
+        }
+
+        setBusy(id);
+        const options = { preserveScroll: true, onFinish: () => setBusy(null) };
+
+        if (remove) {
+            router.delete(destroyCard.url(id), options);
+        } else {
+            router.post(makeDefaultCard.url(id), {}, options);
+        }
+    };
+
+    return (
+        <div className="flex flex-col gap-6">
+            <h2 className="font-display text-[32px] font-semibold">
+                Payment methods
+            </h2>
+            {errors.cards && (
+                <p
+                    role="alert"
+                    className="rounded-[14px] bg-[#FBE3D6] px-3.5 py-3 text-sm font-bold text-[#7A1F15]"
+                >
+                    {errors.cards}
+                </p>
+            )}
+            {cards === null ? (
+                <Empty text="We couldn’t load your saved cards just now. Please try again in a minute." />
+            ) : cards.length === 0 ? (
+                <Empty
+                    text="No saved cards. When you pay by card, tick “Save” to use it again next time."
+                    cta={{ label: 'Start an order', href: menu().url }}
+                />
+            ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                    {cards.map((c) => (
+                        <div
+                            key={c.id}
+                            className="flex flex-col gap-4 rounded-3xl border border-ember-line bg-white p-5"
+                        >
+                            <div
+                                className={cn(
+                                    'flex flex-col gap-1 rounded-[18px] p-5',
+                                    c.brand === 'Visa'
+                                        ? 'bg-ember-charcoal text-ember-cream'
+                                        : 'bg-ember-flame text-ember-charcoal',
+                                )}
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-bold">{c.brand}</span>
+                                    {c.default && (
+                                        <span className="rounded-full bg-ember-gold px-2.5 py-0.5 text-xs font-bold text-ember-charcoal">
+                                            Default
+                                        </span>
+                                    )}
+                                </div>
+                                <span className="font-display text-2xl tracking-[2px]">
+                                    •••• {c.last4}
+                                </span>
+                                <span className="text-sm opacity-80">
+                                    Expires {c.expires}
+                                </span>
+                            </div>
+                            <div className="flex flex-wrap gap-2.5">
+                                {!c.default && (
+                                    <button
+                                        type="button"
+                                        disabled={busy !== null}
+                                        onClick={() => act(c.id, false)}
+                                        className="h-10 cursor-pointer rounded-full border border-ember-charcoal px-4 text-sm font-bold disabled:opacity-60"
+                                    >
+                                        Make default
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    disabled={busy !== null}
+                                    onClick={() => act(c.id, true)}
+                                    aria-label={`Remove ${c.brand} ending ${c.last4}`}
+                                    className="flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-bold text-ember-danger disabled:opacity-60"
+                                >
+                                    <Trash2
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    Remove
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+            <p className="text-[13px] text-ember-caption">
+                Card details are stored securely by our payment provider,
+                Stripe. We never see your full card number.
+            </p>
         </div>
     );
 }

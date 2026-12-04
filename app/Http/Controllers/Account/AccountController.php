@@ -14,6 +14,8 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Payments\SavedCards;
+use App\Support\Payments;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,14 +24,19 @@ class AccountController extends Controller
 {
     private const PAST_ORDERS = 20;
 
-    public const TABS = ['overview', 'orders', 'bookings', 'favorites', 'addresses', 'profile'];
+    public const TABS = ['overview', 'orders', 'bookings', 'favorites', 'addresses', 'payments', 'profile'];
 
-    public function __invoke(Request $request, CartPricer $pricer, EmberClub $club): Response
+    public function __invoke(Request $request, CartPricer $pricer, EmberClub $club, SavedCards $cards): Response
     {
         /** @var User $user */
         $user = $request->user();
         $tz = config('ember.timezone');
         $tab = in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : 'overview';
+        $cardsOn = Payments::cardEnabled();
+
+        if ($tab === 'payments' && ! $cardsOn) {
+            $tab = 'overview';
+        }
 
         $orders = $user->orders()
             ->where('status', '!=', OrderStatus::AwaitingPayment->value)
@@ -85,6 +92,11 @@ class AccountController extends Controller
                 'isDefault' => $a->is_default,
             ]),
             'freeCancelHours' => (int) config('ember.ordering.free_cancel_hours'),
+            'cardsEnabled' => $cardsOn,
+            // From our own copy, so the overview doesn't wait for Stripe.
+            'defaultCard' => $cardsOn && $user->pm_type ? SavedCards::brand($user->pm_type).' •••• '.$user->pm_last_four : null,
+            // Asked from Stripe only on the Payment methods tab.
+            'cards' => $tab === 'payments' ? rescue(fn () => $cards->list($user), null) : [],
         ]);
     }
 
