@@ -29,7 +29,7 @@ class HomePageTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('home')
-                ->where('special.name', 'Signature BBQ ribs')
+                ->where('special.name', 'Signature BBQ ribs')->where('special.label', 'Chef’s special')
                 ->where('fromPrice', 9.99)
                 ->has('featured', 9)
                 ->has('deals', 3)
@@ -49,7 +49,9 @@ class HomePageTest extends TestCase
         $this->get('/')->assertInertia(fn (Assert $page) => $page
             ->has('featured', 1)
             ->where('featured.0.name', 'Shown')
-            ->where('special', null));
+            // A sold-out special isn't shown; the header falls back to the top guest favourite.
+            ->where('special.name', 'Shown')
+            ->where('special.label', 'Guest favourite'));
     }
 
     public function test_the_home_page_works_with_an_empty_menu(): void

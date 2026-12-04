@@ -303,6 +303,17 @@
         .mn-promo-form { position: static; }
     }
 
+    /* Home page */
+    .hp-preview { display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 18px; background: #1C1A17; color: #F7F1E8; }
+    .hp-badge { align-self: flex-start; padding: 6px 12px; border-radius: 999px; border: 1px solid #3A352F; background: #2B2622; color: #F2B441; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+    .hp-title { font-family: 'Fraunces', Georgia, serif; font-size: 32px; line-height: 1.05; font-weight: 600; overflow-wrap: anywhere; }
+    .hp-title em { color: #E85D2A; font-weight: 400; }
+    .hp-intro { color: #CFC4B4; font-size: 14px; line-height: 1.55; }
+    .hp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 12px; border-top: 1px solid #3A352F; }
+    .hp-stats span { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #CFC4B4; }
+    .hp-stats b { font-family: 'Fraunces', Georgia, serif; font-size: 22px; color: #F2B441; }
+    .hp-image { width: 100%; height: 220px; object-fit: cover; border-radius: 120px 120px 18px 18px; }
+
     /* Orders & refunds */
     .or-row { grid-template-columns: 84px 150px minmax(0, 1fr) 72px 76px 132px; min-height: 56px; }
     .or-good { background: #E3F0D8; color: #2F5214; }

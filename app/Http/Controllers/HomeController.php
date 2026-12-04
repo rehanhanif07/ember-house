@@ -7,6 +7,7 @@ use App\Enums\DishTag;
 use App\Models\Category;
 use App\Models\Dish;
 use App\Operations\Operations;
+use App\Site\HomeHero;
 use App\Support\Money;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -18,7 +19,7 @@ class HomeController extends Controller
 
     private const DEALS = 6;
 
-    public function __invoke(Operations $operations): Response
+    public function __invoke(Operations $operations, HomeHero $hero): Response
     {
         $dishes = Dish::query()
             ->where('status', DishStatus::Available->value)
@@ -33,9 +34,19 @@ class HomeController extends Controller
 
         $featured = $this->featured($dishes->reject(fn (Dish $d) => $d->hasTag(DishTag::Deal)));
         $special = $dishes->first(fn (Dish $d) => $d->is_special);
+        // The header's dish: the chef's special, or else the top guest favourite, unless one is chosen in Admin → Home page.
+        $auto = $special?->image_path ? $special : $featured->first();
+        $settings = $hero->all();
+        $chosen = is_numeric($settings['card_dish']) ? $dishes->first(fn (Dish $d) => $d->id === (int) $settings['card_dish'] && $d->image_path) : null;
+        $dish = $chosen ?? $auto;
+        $card = $settings['card_dish'] === 'none' || ! $dish ? null : [
+            ...$this->card($dish),
+            'label' => trim((string) $settings['card_label']) ?: ($dish->is($special) ? 'Chef’s special' : 'Guest favourite'),
+        ];
 
         return Inertia::render('home', [
-            'special' => $special ? $this->card($special) : null,
+            'hero' => $hero->forPage($dish?->image_url, $dish?->name),
+            'special' => $card,
             // Cheapest dish people come for (drinks and sides would make this meaningless).
             'fromPrice' => $featured->isEmpty() ? null : (float) $featured->min('price'),
             'featured' => $featured->map(fn (Dish $d) => $this->card($d))->all(),
@@ -54,7 +65,6 @@ class HomeController extends Controller
                 'hours' => $operations->hours(),
                 'founded' => config('ember.founded'),
             ],
-            'freeDeliveryOver' => (float) $operations->get('free_over'),
             'reviews' => config('ember.reviews'),
         ]);
     }

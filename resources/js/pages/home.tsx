@@ -29,7 +29,21 @@ type DishCard = {
 };
 
 type Props = {
-    special: DishCard | null;
+    /** The top of the page and the yellow strip, set in Admin → Home page. */
+    hero: {
+        badge: string;
+        headline: [string, string, string];
+        intro: string;
+        image: string | null;
+        imageAlt: string;
+        bannerImage: string | null;
+        bannerTitle: string;
+        bannerText: string;
+        showFrom: boolean;
+        stats: { value: string; label: string }[];
+    };
+    /** The small dish card on the header picture; null hides it. */
+    special: (DishCard & { label: string }) | null;
     fromPrice: number | null;
     featured: DishCard[];
     categories: { slug: string; name: string }[];
@@ -42,7 +56,6 @@ type Props = {
         hours: string[];
         founded: number;
     };
-    freeDeliveryOver: number;
     reviews: { quote: string; name: string; meta: string }[];
 };
 
@@ -52,13 +65,13 @@ const dishHref = (slug: string) =>
 const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 
 export default function Home({
+    hero,
     special,
     fromPrice,
     featured,
     categories,
     deals,
     restaurant,
-    freeDeliveryOver,
     reviews,
 }: Props) {
     const [active, setActive] = useState('all');
@@ -77,19 +90,19 @@ export default function Home({
                     <div className="flex flex-col gap-6">
                         <span className="flex items-center gap-2 self-start rounded-full border border-[#3A352F] bg-[#2B2622] px-4 py-2 text-[13px] font-bold tracking-[2px] text-ember-gold uppercase">
                             <span className="size-2 rounded-full bg-ember-flame" />
-                            Wood-fired kitchen · Springfield
+                            {hero.badge}
                         </span>
                         <h1 className="font-display text-[clamp(46px,6vw,80px)] leading-none font-semibold tracking-[-1.5px]">
-                            Fire-kissed flavors,{' '}
-                            <span className="font-normal text-ember-flame italic">
-                                made fresh
-                            </span>{' '}
-                            every day
+                            {hero.headline[0]}
+                            {hero.headline[1] && (
+                                <span className="font-normal text-ember-flame italic">
+                                    {hero.headline[1]}
+                                </span>
+                            )}
+                            {hero.headline[2]}
                         </h1>
                         <p className="max-w-[520px] text-lg leading-relaxed text-[#CFC4B4] md:text-[19px]">
-                            Slow-smoked ribs, charcoal-grilled favorites and
-                            sides made from scratch. Eat in, take away or get it
-                            delivered hot to your door.
+                            {hero.intro}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-3.5">
                             <Link
@@ -110,25 +123,29 @@ export default function Home({
                                 Book a table
                             </a>
                         </div>
-                        <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-[#3A352F] pt-7">
-                            <Stat value="12 hr" label="Slow-smoked meats" />
-                            <Stat value="30 min" label="Average delivery" />
-                            <Stat value="100%" label="Halal, made in-house" />
-                        </dl>
+                        {hero.stats.length > 0 && (
+                            <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-[#3A352F] pt-7">
+                                {hero.stats.map((s, i) => (
+                                    <Stat
+                                        key={i}
+                                        value={s.value}
+                                        label={s.label}
+                                    />
+                                ))}
+                            </dl>
+                        )}
                     </div>
 
-                    {special && (
+                    {hero.image && (
                         <div className="relative min-h-[420px] md:min-h-[560px]">
                             <div className="absolute inset-y-0 right-0 left-12 overflow-hidden rounded-[300px_300px_28px_28px] border border-[#3A352F]">
-                                {special.image && (
-                                    <img
-                                        src={special.image}
-                                        alt={special.name}
-                                        className="block size-full object-cover"
-                                    />
-                                )}
+                                <img
+                                    src={hero.image}
+                                    alt={hero.imageAlt}
+                                    className="block size-full object-cover"
+                                />
                             </div>
-                            {fromPrice !== null && (
+                            {hero.showFrom && fromPrice !== null && (
                                 <div className="absolute top-12 left-0 flex size-[120px] flex-col items-center justify-center rounded-full border-[6px] border-ember-charcoal bg-ember-gold text-center text-ember-charcoal">
                                     <span className="text-xs font-bold tracking-[1px] uppercase">
                                         From
@@ -138,26 +155,29 @@ export default function Home({
                                     </span>
                                 </div>
                             )}
-                            <Link
-                                href={dishHref(special.slug)}
-                                className="absolute bottom-12 left-0 flex max-w-[290px] items-center gap-3.5 rounded-[20px] bg-ember-cream px-5 py-4 text-ember-charcoal"
-                            >
-                                {special.image && (
-                                    <img
-                                        src={special.image}
-                                        alt=""
-                                        className="size-14 shrink-0 rounded-[14px] object-cover"
-                                    />
-                                )}
-                                <span className="flex flex-col gap-0.5">
-                                    <span className="text-[15px] font-bold">
-                                        {special.name}
+                            {special && (
+                                <Link
+                                    href={dishHref(special.slug)}
+                                    className="absolute bottom-12 left-0 flex max-w-[290px] items-center gap-3.5 rounded-[20px] bg-ember-cream px-5 py-4 text-ember-charcoal"
+                                >
+                                    {special.image && (
+                                        <img
+                                            src={special.image}
+                                            alt=""
+                                            className="size-14 shrink-0 rounded-[14px] object-cover"
+                                        />
+                                    )}
+                                    <span className="flex flex-col gap-0.5">
+                                        <span className="text-[15px] font-bold">
+                                            {special.name}
+                                        </span>
+                                        <span className="text-[13px] text-ember-text">
+                                            {special.label} ·{' '}
+                                            {money(special.price)}
+                                        </span>
                                     </span>
-                                    <span className="text-[13px] text-ember-text">
-                                        Chef’s special · {money(special.price)}
-                                    </span>
-                                </span>
-                            </Link>
+                                </Link>
+                            )}
                         </div>
                     )}
                 </div>
@@ -219,24 +239,25 @@ export default function Home({
                             aria-label="Menu categories"
                             className="flex flex-wrap justify-center gap-2.5"
                         >
-                            {[{ slug: 'all', name: 'All' }, ...categories].map(
-                                (c) => (
-                                    <button
-                                        key={c.slug}
-                                        type="button"
-                                        aria-pressed={active === c.slug}
-                                        onClick={() => setActive(c.slug)}
-                                        className={cn(
-                                            'min-h-[46px] cursor-pointer rounded-full border px-5 text-[15px] font-bold',
-                                            active === c.slug
-                                                ? 'border-ember-charcoal bg-ember-charcoal text-ember-cream'
-                                                : 'border-[#DCCFBD] bg-white text-ember-charcoal',
-                                        )}
-                                    >
-                                        {c.name}
-                                    </button>
-                                ),
-                            )}
+                            {[
+                                { slug: 'all', name: 'All dishes' },
+                                ...categories,
+                            ].map((c) => (
+                                <button
+                                    key={c.slug}
+                                    type="button"
+                                    aria-pressed={active === c.slug}
+                                    onClick={() => setActive(c.slug)}
+                                    className={cn(
+                                        'min-h-[46px] cursor-pointer rounded-full border px-6 text-[15px] font-bold text-ember-charcoal transition-colors duration-200',
+                                        active === c.slug
+                                            ? 'border-ember-flame bg-ember-flame'
+                                            : 'border-[#DCCFBD] bg-white hover:border-ember-charcoal',
+                                    )}
+                                >
+                                    {c.name}
+                                </button>
+                            ))}
                         </div>
                         <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
                             {shown.map((d) => (
@@ -652,21 +673,19 @@ export default function Home({
             >
                 <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-7 px-5 py-16 md:px-8">
                     <div className="flex flex-wrap items-center gap-6">
-                        {special?.image && (
+                        {hero.bannerImage && (
                             <img
-                                src={special.image}
+                                src={hero.bannerImage}
                                 alt=""
                                 className="size-24 rounded-full border-4 border-ember-charcoal object-cover"
                             />
                         )}
                         <div className="flex max-w-[560px] flex-col gap-2">
                             <h2 className="font-display text-[clamp(30px,3.4vw,44px)] leading-[1.1] font-semibold text-balance">
-                                Hungry now? We deliver it hot.
+                                {hero.bannerTitle}
                             </h2>
                             <p className="text-[17px] text-[#4A3A1E]">
-                                Free delivery on orders over{' '}
-                                {money(freeDeliveryOver)}. Order direct for the
-                                best price.
+                                {hero.bannerText}
                             </p>
                         </div>
                     </div>

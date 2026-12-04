@@ -24,6 +24,7 @@ enum Ability: string
     case ReservationsManage = 'reservations.manage';
     case ReservationsCheckIn = 'reservations.check-in';
     case NoShowFeesCharge = 'no-show-fees.charge';
+    case WebsiteEdit = 'website.edit';
 
     public function label(): string
     {
@@ -44,6 +45,7 @@ enum Ability: string
             self::ReservationsManage => 'Reservation rules',
             self::ReservationsCheckIn => 'Check in reservations',
             self::NoShowFeesCharge => 'Charge or waive no-show fees',
+            self::WebsiteEdit => 'Edit the website’s home page',
         };
     }
 

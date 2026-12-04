@@ -69,6 +69,33 @@ return [
     ],
 
     /*
+    | The top of the home page, until it's changed in Admin → Home page.
+    | image_mode: "special" shows the chef's special (or top guest favourite); "custom" an uploaded picture.
+    */
+    'home_hero' => [
+        'badge' => 'Wood-fired kitchen · Springfield',
+        'headline' => 'Fire-kissed flavors, made fresh every day',
+        'highlight' => 'made fresh',
+        'intro' => 'Slow-smoked ribs, charcoal-grilled favorites and sides made from scratch. Eat in, take away or get it delivered hot to your door.',
+        'image_mode' => 'special',
+        'image_path' => null,
+        'image_alt' => '',
+        'show_from' => true,
+        // The small dish card on the picture: "auto" (chef's special, or top guest favourite), "none", or a dish id.
+        'card_dish' => 'auto',
+        // Under the dish name on the card. Empty: "Chef’s special" or "Guest favourite".
+        'card_label' => '',
+        // The yellow "order now" strip lower down. {free} becomes the free delivery amount.
+        'banner_title' => 'Hungry now? We deliver it hot.',
+        'banner_text' => 'Free delivery on orders over {free}. Order direct for the best price.',
+        'stats' => [
+            ['value' => '12 hr', 'label' => 'Slow-smoked meats'],
+            ['value' => '30 min', 'label' => 'Average delivery'],
+            ['value' => '100%', 'label' => 'Halal, made in-house'],
+        ],
+    ],
+
+    /*
     | Guest reviews on the home page. These are the design's samples and say so;
     | replace them with real reviews (with permission) before launch, or empty
     | the list to hide the section.
