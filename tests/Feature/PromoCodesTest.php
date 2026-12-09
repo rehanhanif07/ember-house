@@ -97,6 +97,34 @@ class PromoCodesTest extends TestCase
         $page->assertSee('$5.00 off · min $25 · first order only')->assertSee('0 / 100 used · No end date');
     }
 
+    public function test_new_codes_work_once_per_customer_unless_the_limit_is_cleared(): void
+    {
+        Livewire::actingAs($this->manager)->test(PromoCodes::class)
+            ->assertSet('form.max_uses_per_customer', '1')
+            ->set('form.code', 'ONCE10')->set('form.value', '10')
+            ->assertSee('ONCE10 · 10% off your order, once per customer')
+            ->call('save')->assertHasNoErrors()
+            ->set('form.code', 'TUESDAY')->set('form.value', '10')->set('form.max_uses_per_customer', '')
+            ->call('save')->assertHasNoErrors()
+            ->set('form.code', 'BAD')->set('form.max_uses_per_customer', '0')
+            ->call('save')->assertHasErrors('form.max_uses_per_customer');
+
+        $once = PromoCode::findByCode('ONCE10');
+        $this->assertSame(1, $once->max_uses_per_customer);
+        $this->assertNull(PromoCode::findByCode('TUESDAY')->max_uses_per_customer);
+
+        $this->quote('ONCE10')->assertJson(['promoError' => null]);
+        // A cancelled order gives the use back; a real one uses it up.
+        $this->order(['promo_code_id' => $once->id, 'status' => OrderStatus::Cancelled]);
+        $this->quote('ONCE10')->assertJson(['promoError' => null]);
+        $this->order(['promo_code_id' => $once->id]);
+        $this->quote('ONCE10')->assertJson(['promoError' => 'You’ve already used this code.']);
+
+        // No limit: the same customer can use it again.
+        $this->order(['promo_code_id' => PromoCode::findByCode('TUESDAY')->id]);
+        $this->quote('TUESDAY')->assertJson(['promoError' => null]);
+    }
+
     public function test_first_order_codes_only_work_on_the_first_order(): void
     {
         PromoCode::factory()->create(['code' => 'WELCOME5', 'type' => PromoType::Fixed, 'value' => 5, 'first_order_only' => true]);

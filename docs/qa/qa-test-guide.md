@@ -177,7 +177,7 @@ Write down the exact settings you used in your test report: many expected result
 | LOY-02 | High | Spend a reward at checkout, then cancel the order. | Points spent when placed; returned on cancel. |
 | LOY-03 | Medium | Admin → Customers: add points with a reason. | Balance and history update, with who added them. |
 | LOY-04 | Medium | Set a customer's birthday to today; developer runs `php artisan ember:loyalty-daily`. | Birthday email in Mailpit; the treat appears at checkout. Running the job twice sends one email. |
-| PRO-01 | High | Create a 20% code, max 1 use per customer; use it twice as Customer A. | Second use refused. |
+| PRO-01 | High | Create a 20% code (Uses per customer starts at 1); use it on a completed order as Customer A, then try it again. Then clear the field on another code and use that twice. | Second use of the first code refused: "You’ve already used this code." A cancelled order doesn’t count as a use. The code with no limit works every time. |
 | PRO-02 | Medium | First-order-only code on a customer with past orders. | Refused. |
 | PRO-03 | Medium | Free-delivery code on a delivery order. | Only the delivery fee is removed. |
 | PRO-04 | Medium | Code with an end date in the past, or switched off. | Refused with a clear message. |

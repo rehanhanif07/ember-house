@@ -36,7 +36,7 @@
 | Type | Percent off, fixed amount off, or free delivery |
 | Minimum subtotal | Only on orders over this |
 | Starts / ends | Date range |
-| Max uses / per customer | Limits; cancelled and unpaid orders don't count |
+| Total uses / Uses per customer | Limits; new codes start at 1 use per customer (empty = no limit). Cancelled and unpaid orders don't count. |
 | First order only | Only a customer's first real order |
 | Active | Switch it off at any time |
 

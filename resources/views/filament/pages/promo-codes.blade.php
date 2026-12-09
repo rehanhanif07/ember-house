@@ -41,10 +41,16 @@
                     <input type="text" inputmode="decimal" maxlength="8" wire:model.live.debounce.400ms="form.min_subtotal" placeholder="Optional" class="cu-input" @error('form.min_subtotal') aria-invalid="true" @enderror>
                     @error('form.min_subtotal') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
                 </label>
-                <label class="lo-field">Usage limit
+                <label class="lo-field">Total uses (all customers)
                     <input type="text" inputmode="numeric" maxlength="7" wire:model="form.max_uses" placeholder="Unlimited" class="cu-input" @error('form.max_uses') aria-invalid="true" @enderror>
                     @error('form.max_uses') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
                 </label>
+                @unless ($form['first_order_only'] ?? false)
+                    <label class="lo-field">Uses per customer
+                        <input type="text" inputmode="numeric" maxlength="4" wire:model.live.debounce.400ms="form.max_uses_per_customer" placeholder="Unlimited" class="cu-input" @error('form.max_uses_per_customer') aria-invalid="true" @enderror>
+                        @error('form.max_uses_per_customer') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
+                    </label>
+                @endunless
                 <label class="lo-field">End date
                     <input type="date" wire:model="form.ends_on" class="cu-input" @error('form.ends_on') aria-invalid="true" @enderror>
                     @error('form.ends_on') <span role="alert" class="cu-error">{{ $message }}</span> @enderror

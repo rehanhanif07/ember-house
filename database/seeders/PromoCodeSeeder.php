@@ -14,6 +14,7 @@ class PromoCodeSeeder extends Seeder
             'description' => 'Welcome offer: 10% off any order',
             'type' => PromoType::Percent,
             'value' => 10,
+            'max_uses_per_customer' => 1,
             'is_active' => true,
         ]);
     }
