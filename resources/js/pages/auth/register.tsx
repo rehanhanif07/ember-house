@@ -13,6 +13,7 @@ import { BirthdayFields } from '@/components/birthday-fields';
 import type { ClubOffer } from '@/lib/club';
 import { login, policies, register } from '@/routes';
 import { store } from '@/routes/register';
+import { region } from '@/lib/region';
 
 type Props = {
     passwordRules: string;
@@ -86,7 +87,7 @@ export default function Register({ passwordRules, club }: Props) {
                                     type="tel"
                                     required
                                     autoComplete="tel"
-                                    placeholder="(555) 010-2030"
+                                    placeholder={region().phoneExample}
                                     aria-invalid={!!errors.phone}
                                     className={fieldClass(!!errors.phone)}
                                 />

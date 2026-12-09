@@ -75,7 +75,7 @@ class CheckoutCalculator
         $delivery = $fulfilment === Fulfilment::Delivery;
         $freeDelivery = $subtotal >= (float) $this->operations->get('free_over') || $promo?->type === PromoType::FreeDelivery;
         // Finding the address on the map can take a moment, so only for deliveries with an address.
-        $where = $delivery && $address ? $this->area->check($address) : ['problem' => null, 'fee' => null, 'distance' => null];
+        $where = $delivery && $address ? $this->area->check($address) : ['problem' => null, 'fee' => null, 'distance' => null, 'spot' => null];
         $bands = $this->operations->bands();
         // Before there's an address, the nearest band's fee: shown as "from".
         $fee = $where['fee'] ?? ($bands !== [] && $this->operations->pin() ? $bands[0]['fee'] : (float) $this->operations->get('delivery_fee'));
@@ -83,13 +83,18 @@ class CheckoutCalculator
         // What a free delivery code saves: the fee, unless the order was free to deliver anyway.
         $waived = $promo?->type === PromoType::FreeDelivery && $delivery && $count > 0 && $subtotal < (float) $this->operations->get('free_over') ? $fee : 0.0;
         $serviceFee = $count > 0 ? (float) $this->operations->get('service_fee') : 0.0;
-        $tax = round($food * (float) $this->operations->get('tax') / 100, 2);
+        $rate = (float) $this->operations->get('tax');
+        $taxIncluded = $this->operations->taxIncluded();
+        // Included (UK VAT): the part of the food and fees that's tax, for the receipt. Added (US): on top of the food.
+        $tax = $taxIncluded
+            ? round(($food + $deliveryFee + $serviceFee) * $rate / (100 + $rate), 2)
+            : round($food * $rate / 100, 2);
         $tipPercent = $delivery && in_array($tipPercent, $c['tip_percentages'], true) ? $tipPercent : 0;
         $tip = round($subtotal * $tipPercent / 100, 2);
         $largeOrder = $subtotal >= (float) $this->operations->get('large_amount') || $count >= (int) $c['large_order_items'];
 
         $minimum = (float) $this->operations->get('min_order');
-        $total = round($food + $deliveryFee + $serviceFee + $tax + $tip, 2);
+        $total = round($food + $deliveryFee + $serviceFee + ($taxIncluded ? 0 : $tax) + $tip, 2);
 
         return [
             'items' => $cart['items'],
@@ -111,8 +116,12 @@ class CheckoutCalculator
             'deliveryFeeKnown' => ! $delivery || $address !== null || $bands === [] || ! $this->operations->pin(),
             'deliveryDistance' => $where['distance'],
             'deliveryProblem' => $where['problem'],
+            // Used when the order is placed; not sent to the page.
+            'deliverySpot' => $where['spot'],
             'serviceFee' => $serviceFee,
             'tax' => $tax,
+            'taxIncluded' => $taxIncluded,
+            'taxName' => $this->operations->taxName(),
             'tipPercent' => $tipPercent,
             'tip' => $tip,
             'total' => $total,

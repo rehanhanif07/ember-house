@@ -18,6 +18,9 @@ Payment: {!! $payment !!}
 {!! $label !!}: {!! $value !!}
 @endforeach
 Total: {!! $total !!}
+@if ($taxNote ?? null)
+{!! $taxNote !!}
+@endif
 
 Track your order: {!! $url !!}
 

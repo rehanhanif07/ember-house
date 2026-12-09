@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Region;
 use App\Operations\Operations;
 use App\Support\Money;
 use Illuminate\Http\Request;
@@ -43,6 +44,10 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // "Postcode" or "ZIP code" and examples to match (RESTAURANT_COUNTRY).
+            'region' => fn () => Region::labels(),
+            // The footer: Admin → Restaurant details.
+            'site' => fn () => ['address' => config('ember.address'), 'cityLine' => config('ember.city_line'), 'phone' => config('ember.phone')],
             // For the site footer.
             'openingHours' => fn () => app(Operations::class)->week(),
             // Shown before every price; set in Admin → Hours & delivery.

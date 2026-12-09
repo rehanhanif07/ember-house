@@ -48,6 +48,9 @@
                 <td style="padding-top: 10px; font-size: 18px; font-weight: bold; color: #1C1A17;">Total</td>
                 <td align="right" style="padding-top: 10px; font-size: 22px; font-weight: bold; color: #1C1A17;">{{ $total }}</td>
             </tr>
+            @if ($taxNote ?? null)
+                <tr><td colspan="2" align="right" style="padding-top: 4px; font-size: 13px; color: #6B5F52;">{{ $taxNote }}</td></tr>
+            @endif
         </table>
 
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 26px 0 20px;">

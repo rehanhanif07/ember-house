@@ -65,6 +65,17 @@ class PlaceOrder
             $this->holdWindow($timing);
             $this->holdReward($user, $quote['reward']);
 
+            $spot = $quote['deliverySpot'];
+
+            // A saved address remembers where it is, so it's never looked up again.
+            if ($address && $spot && $address->latitude === null) {
+                $address->forceFill(['latitude' => $spot['lat'], 'longitude' => $spot['lng']]);
+            }
+
+            if ($address?->exists && $address->isDirty(['latitude', 'longitude'])) {
+                $address->save();
+            }
+
             if ($address && ! $address->exists && $request->boolean('save_address')) {
                 $address->is_default = ! $user->addresses()->exists();
                 $user->addresses()->save($address);
@@ -84,6 +95,8 @@ class PlaceOrder
                 'contact_email' => $user->email,
                 'sms_updates' => $request->boolean('sms_updates'),
                 'address' => $address?->snapshot(),
+                'latitude' => $spot['lat'] ?? null,
+                'longitude' => $spot['lng'] ?? null,
                 'rider_note' => $fulfilment === Fulfilment::Delivery ? $request->validated('rider_note') : null,
                 'payment_method' => $payment,
                 'payment_status' => PaymentStatus::Unpaid,
@@ -98,6 +111,7 @@ class PlaceOrder
                 'delivery_fee' => $quote['deliveryFee'],
                 'service_fee' => $quote['serviceFee'],
                 'tax' => $quote['tax'],
+                'tax_included' => $quote['taxIncluded'],
                 'tip_percent' => $quote['tipPercent'],
                 'tip' => $quote['tip'],
                 'total' => $quote['total'],

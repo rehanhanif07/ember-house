@@ -154,7 +154,7 @@ class Loyalty extends Page
         [$rules, $rewards] = $this->saved();
 
         return [
-            'treats' => collect(config('ember.loyalty.birthday_treats'))->map(fn (array $t) => $t['name'].($t['value'] && ! str_contains($t['name'], Money::sign()) ? ' (up to '.Money::format($t['value']).' off)' : '')),
+            'treats' => collect(config('ember.loyalty.birthday_treats'))->map(fn (array $t) => LoyaltySettings::named($t)['name'].($t['value'] && ! str_contains($t['name'], '{amount}') ? ' (up to '.Money::format($t['value']).' off)' : '')),
             'cost' => $best > 0 ? 'Customers get back up to '.number_format($best * $earn * 100, 1).'% of what they spend' : 'Add a reward to see the cost',
             'members' => number_format(User::query()->customers()->count()),
             'used' => number_format(Order::query()->whereNotNull('reward_key')->whereNotIn('status', [OrderStatus::Cancelled->value, OrderStatus::AwaitingPayment->value])

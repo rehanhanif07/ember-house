@@ -22,7 +22,7 @@ class ManageTeam extends ManageRecords
                 ->label('Add rider')
                 ->icon(Heroicon::OutlinedTruck)
                 ->color('gray')
-                ->modalDescription('Riders don’t need a login. Switch them on shift in Menu & slots so staff can give them deliveries.')
+                ->modalDescription('Riders don’t need a login: send them their phone link from the team list. Switch them on shift in Menu & slots so staff can give them deliveries.')
                 ->modalSubmitActionLabel('Add rider')
                 ->schema([
                     TextInput::make('name')->required()->minLength(2)->maxLength(120),

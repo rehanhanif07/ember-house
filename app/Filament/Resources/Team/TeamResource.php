@@ -8,6 +8,10 @@ use App\Models\User;
 use App\Team\TeamException;
 use App\Team\TeamRoster;
 use BackedEnum;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -116,6 +120,25 @@ class TeamResource extends Resource
                             fn () => $team->resendInvite(auth()->user(), $record),
                             "New invite sent to {$record->email}",
                         )),
+                    Action::make('riderLink')
+                        ->label('Phone link')
+                        ->icon(Heroicon::OutlinedDevicePhoneMobile)
+                        ->visible(fn (User $record) => $record->teamRole() === StaffRole::Rider)
+                        ->modalHeading(fn (User $record) => "{$record->name}’s phone link")
+                        ->modalDescription('Send this to the rider (text or WhatsApp) or let them scan the code. They bookmark it and see their deliveries there. Anyone with the link can see the rider’s current deliveries, so make a new one if a phone is lost.')
+                        ->modalContent(fn (User $record, TeamRoster $team) => view('filament.team.rider-link', self::riderLinkView($team->riderLink(auth()->user(), $record))))
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('Close'),
+                    Action::make('newRiderLink')
+                        ->label('Make a new phone link')
+                        ->icon(Heroicon::OutlinedArrowPath)
+                        ->visible(fn (User $record) => $record->teamRole() === StaffRole::Rider)
+                        ->requiresConfirmation()
+                        ->modalDescription('The old link stops working straight away. Send the rider the new one.')
+                        ->action(fn (User $record, TeamRoster $team) => self::attempt(
+                            fn () => $team->newRiderLink(auth()->user(), $record),
+                            "New link made for {$record->name}. Open “Phone link” to send it.",
+                        )),
                     Action::make('editRider')
                         ->label('Edit phone and vehicle')
                         ->icon(Heroicon::OutlinedPhone)
@@ -161,6 +184,14 @@ class TeamResource extends Resource
     }
 
     /** @return array<int, Component> */
+    /** @return array{url: string, qr: string} the link and a QR code of it, as SVG */
+    public static function riderLinkView(string $url): array
+    {
+        $qr = (new Writer(new ImageRenderer(new RendererStyle(220, 1), new SvgImageBackEnd)))->writeString($url);
+
+        return ['url' => $url, 'qr' => $qr];
+    }
+
     public static function riderFields(): array
     {
         return [

@@ -115,7 +115,16 @@
                             <a href="https://www.openstreetmap.org/?mlat={{ $ops['lat'] }}&amp;mlon={{ $ops['lng'] }}#map=18/{{ $ops['lat'] }}/{{ $ops['lng'] }}" target="_blank" rel="noreferrer" class="op-link">Check the pin on OpenStreetMap</a>
                         @endif
                     </div>
-                    <small class="lo-small">The pin also places the map on the Contact page.</small>
+                    <div
+                        wire:ignore
+                        x-data
+                        x-init="window.emberDeliveryMap ? window.emberDeliveryMap($el, $wire) : window.addEventListener('ember-admin-map', () => window.emberDeliveryMap($el, $wire), { once: true })"
+                        data-config="{{ json_encode(['tiles' => config('services.map_tiles.url'), 'credit' => config('services.map_tiles.credit'), 'sign' => \App\Support\Money::sign()]) }}"
+                    >
+                        <div data-map role="application" aria-label="Map of the restaurant and its delivery area" style="height: 320px; border-radius: 16px; border: 1px solid #EADFCF; overflow: hidden; background: #EFE6D6;"></div>
+                        @vite('resources/js/admin-map.ts')
+                    </div>
+                    <small class="lo-small">Click the map or drag the flame to place the restaurant. Each ring shows how far a delivery band reaches, allowing for the road factor. The pin also places the map on the Contact page.</small>
 
                     <div class="op-group">
                         <span>Distances in</span>
@@ -123,6 +132,22 @@
                             <button type="button" class="eh-chip" wire:click="setUnit('mi')" aria-pressed="{{ $ops['unit'] === 'mi' ? 'true' : 'false' }}">Miles</button>
                             <button type="button" class="eh-chip" wire:click="setUnit('km')" aria-pressed="{{ $ops['unit'] === 'km' ? 'true' : 'false' }}">Kilometres</button>
                         </div>
+                    </div>
+
+                    <div class="op-three" style="align-items: end;">
+                        <label class="lo-field">Road factor
+                            <input type="text" inputmode="decimal" maxlength="4" wire:model.live.debounce.400ms="ops.road_factor" placeholder="1.3" class="cu-input" @error('ops.road_factor') aria-invalid="true" @enderror>
+                        </label>
+                    </div>
+                    @error('ops.road_factor') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
+                    <small class="lo-small">Roads aren’t straight, so the straight-line distance is multiplied by this to get close to the drive. 1.3 suits most towns; 1 means a straight line.</small>
+
+                    <div class="lo-line">
+                        <span style="display: flex; flex-direction: column; gap: 2px;">
+                            <span style="font-size: 14px; font-weight: 500;">Customers must pin new addresses on the map</span>
+                            <small class="lo-small">So riders get the exact door. Addresses saved before stay as they are.</small>
+                        </span>
+                        @include('filament.pages.switch', ['on' => $ops['pin_required'], 'key' => 'pin_required', 'label' => 'Customers must pin new addresses on the map'])
                     </div>
 
                     <div class="op-group">
@@ -145,15 +170,15 @@
                     </div>
                     <small class="lo-small">
                         @if ($ops['bands'] === [])
-                            No bands: every delivery costs the delivery fee below, and the ZIP code list decides where you deliver.
+                            No bands: every delivery costs the delivery fee below, and the {{ \App\Support\Region::labels()['postcodes'] }} list decides where you deliver.
                         @else
-                            Distance is a straight line from the pin. Beyond the last band, customers can’t order delivery. If we can’t find an address on the map, the ZIP code list decides and the highest fee is charged.
+                            Distance is from the pin, times the road factor. Beyond the last band, customers can’t order delivery. If we can’t find an address on the map, the {{ \App\Support\Region::labels()['postcodes'] }} list decides and the highest fee is charged.
                         @endif
                     </small>
-                    <label class="lo-field">ZIP codes you deliver to
-                        <textarea wire:model.live.debounce.400ms="ops.zips" rows="2" placeholder="62701, 62702, 62703" class="cu-input" @error('ops.zips') aria-invalid="true" @enderror></textarea>
+                    <label class="lo-field">{{ ucfirst(\App\Support\Region::labels()['postcodes']) }} you deliver to
+                        <textarea wire:model.live.debounce.400ms="ops.zips" rows="2" placeholder="{{ \App\Support\Region::labels()['areasExample'] }}" class="cu-input" @error('ops.zips') aria-invalid="true" @enderror></textarea>
                         @error('ops.zips') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
-                        <small class="lo-small">Leave empty to deliver anywhere.{{ $ops['bands'] === [] ? '' : ' With distance bands, this list is used only for addresses we can’t find on the map.' }}</small>
+                        <small class="lo-small">Leave empty to deliver anywhere.{{ \App\Support\Region::uk() ? ' Use whole postcodes or areas like SE1.' : '' }}{{ $ops['bands'] === [] ? '' : ' With distance bands, this list is used only for addresses we can’t find on the map.' }}</small>
                     </label>
                 </section>
 
@@ -168,10 +193,21 @@
                         @include('filament.pages.ops-money', ['key' => 'delivery_fee', 'label' => ($ops['bands'] === [] ? 'Delivery fee (' : 'Delivery fee without bands (').\App\Support\Money::sign().')'])
                         @include('filament.pages.ops-money', ['key' => 'free_over', 'label' => 'Free delivery over ('.\App\Support\Money::sign().')'])
                         @include('filament.pages.ops-money', ['key' => 'min_order', 'label' => 'Minimum order ('.\App\Support\Money::sign().')'])
-                        @include('filament.pages.ops-money', ['key' => 'tax', 'label' => 'Sales tax (%)'])
+                        @include('filament.pages.ops-money', ['key' => 'tax', 'label' => (trim((string) $ops['tax_name']) ?: 'Tax').' rate (%)'])
                         @include('filament.pages.ops-money', ['key' => 'service_fee', 'label' => 'Service fee ('.\App\Support\Money::sign().')'])
                     </div>
                     <small class="lo-small">The minimum is for delivery orders only.</small>
+                    <div class="lo-line">
+                        <span style="display: flex; flex-direction: column; gap: 2px;">
+                            <span style="font-size: 14px; font-weight: 500;">Menu prices already include tax</span>
+                            <small class="lo-small">On in the UK (VAT is in the price; receipts show “Includes £x VAT”). Off in the US (tax is added at checkout).</small>
+                        </span>
+                        @include('filament.pages.switch', ['on' => $ops['tax_included'], 'key' => 'tax_included', 'label' => 'Menu prices already include tax'])
+                    </div>
+                    <label class="lo-field" style="max-width: 200px;">Name of the tax
+                        <input type="text" wire:model.live.debounce.400ms="ops.tax_name" maxlength="12" placeholder="VAT" class="cu-input" @error('ops.tax_name') aria-invalid="true" @enderror>
+                        @error('ops.tax_name') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
+                    </label>
                 </section>
             </div>
         </div>

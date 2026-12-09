@@ -91,11 +91,40 @@ class TeamRoster
         return DB::transaction(function () use ($name, $phone, $vehicle) {
             $rider = new User(['name' => trim($name), 'phone' => $phone, 'password' => Str::password(40)]);
             $rider->vehicle = $vehicle;
+            $rider->rider_token = self::newToken();
             $rider->save();
             $rider->assignRole(StaffRole::Rider->value);
 
             return $rider;
         });
+    }
+
+    /** The rider's personal phone link. Made the first time it's asked for. */
+    public function riderLink(User $actor, User $rider): string
+    {
+        $this->authorize($actor);
+        $this->mustBeRider($rider);
+
+        if (! $rider->rider_token) {
+            $rider->forceFill(['rider_token' => self::newToken()])->save();
+        }
+
+        return route('rider.show', $rider->rider_token);
+    }
+
+    /** A new link; the old one stops working at once (a lost phone, someone who left). */
+    public function newRiderLink(User $actor, User $rider): string
+    {
+        $this->authorize($actor);
+        $this->mustBeRider($rider);
+        $rider->forceFill(['rider_token' => self::newToken()])->save();
+
+        return route('rider.show', $rider->rider_token);
+    }
+
+    private static function newToken(): string
+    {
+        return Str::random(40);
     }
 
     public function updateRider(User $actor, User $rider, string $phone, string $vehicle): void
@@ -142,7 +171,8 @@ class TeamRoster
             $this->mustNotBeOut($member);
 
             $member->syncRoles([]);
-            $member->forceFill(['invited_at' => null, 'on_shift' => false, 'rider_paused' => false])->save();
+            // A removed rider's phone link stops working.
+            $member->forceFill(['invited_at' => null, 'on_shift' => false, 'rider_paused' => false, 'rider_token' => null])->save();
         });
     }
 

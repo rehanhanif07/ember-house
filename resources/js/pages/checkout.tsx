@@ -17,6 +17,10 @@ import {
     money,
     slotsFor,
 } from '@/lib/menu';
+import { AddressSuggest } from '@/components/site/address-suggest';
+import { LocationPicker } from '@/components/site/location-picker';
+import type { MapPin } from '@/components/site/restaurant-map';
+import { region } from '@/lib/region';
 import { cn } from '@/lib/utils';
 import { menu, policies, account } from '@/routes';
 import { quote as quoteRoute, store as storeRoute } from '@/routes/checkout';
@@ -29,6 +33,8 @@ type SavedAddress = {
 };
 
 type Props = {
+    /** For dropping a pin on a new address; null until the restaurant's pin is set. */
+    map: MapPin | null;
     contact: { name: string; email: string; phone: string | null };
     addresses: SavedAddress[];
     club: ClubCard | null;
@@ -75,6 +81,9 @@ type Quote = {
     freeDelivery: boolean;
     serviceFee: number;
     tax: number;
+    /** UK VAT: already in the prices, shown under the total. */
+    taxIncluded: boolean;
+    taxName: string;
     tipPercent: number;
     tip: number;
     total: number;
@@ -99,6 +108,7 @@ function isoDate(today: string, offset: number): string {
 }
 
 export default function CheckoutPage({
+    map,
     contact,
     addresses,
     club,
@@ -116,11 +126,21 @@ export default function CheckoutPage({
     const [addressId, setAddressId] = useState<number | 'new'>(
         addresses[0]?.id ?? 'new',
     );
-    const [address, setAddress] = useState({
+    const [address, setAddress] = useState<{
+        line1: string;
+        line2: string;
+        city: string;
+        postcode: string;
+        /** Where the customer dropped the pin, if they used the map. */
+        latitude: number | null;
+        longitude: number | null;
+    }>({
         line1: '',
         line2: '',
         city: '',
         postcode: '',
+        latitude: null,
+        longitude: null,
     });
     const [saveAddress, setSaveAddress] = useState(true);
     const [riderNote, setRiderNote] = useState(
@@ -441,7 +461,7 @@ export default function CheckoutPage({
                                     autoComplete="tel"
                                     value={phone}
                                     onChange={(e) => setPhone(e.target.value)}
-                                    placeholder="(555) 010-2030"
+                                    placeholder={region().phoneExample}
                                     aria-invalid={!!errors.phone}
                                     className={inputClass(!!errors.phone)}
                                 />
@@ -494,28 +514,103 @@ export default function CheckoutPage({
                                     </div>
                                     {addressId === 'new' && (
                                         <div
-                                            className="grid gap-4 sm:grid-cols-6"
+                                            className="grid items-end gap-4 sm:grid-cols-6"
                                             onBlur={() =>
                                                 setPricedAddress(address)
                                             }
                                         >
+                                            {map && (
+                                                <LocationPicker
+                                                    map={map}
+                                                    error={
+                                                        errors[
+                                                            'address.latitude'
+                                                        ]
+                                                    }
+                                                    value={
+                                                        address.latitude !==
+                                                            null &&
+                                                        address.longitude !==
+                                                            null
+                                                            ? {
+                                                                  lat: address.latitude,
+                                                                  lng: address.longitude,
+                                                              }
+                                                            : null
+                                                    }
+                                                    onPick={(spot, found) => {
+                                                        const next = {
+                                                            ...address,
+                                                            latitude: spot.lat,
+                                                            longitude: spot.lng,
+                                                            line1:
+                                                                found?.line1 ??
+                                                                address.line1,
+                                                            city:
+                                                                found?.city ??
+                                                                address.city,
+                                                            postcode:
+                                                                found?.postcode ??
+                                                                address.postcode,
+                                                        };
+                                                        setAddress(next);
+                                                        // The fee follows the pin straight away.
+                                                        setPricedAddress(next);
+                                                    }}
+                                                    onClear={() => {
+                                                        const next = {
+                                                            ...address,
+                                                            latitude: null,
+                                                            longitude: null,
+                                                        };
+                                                        setAddress(next);
+                                                        setPricedAddress(next);
+                                                    }}
+                                                />
+                                            )}
                                             <Field
                                                 label="Street address"
                                                 error={errors['address.line1']}
                                                 className="sm:col-span-4"
                                             >
-                                                <input
-                                                    autoComplete="address-line1"
+                                                <AddressSuggest
+                                                    enabled={!!map?.suggest}
+                                                    autoComplete={
+                                                        map?.suggest
+                                                            ? 'off'
+                                                            : 'address-line1'
+                                                    }
                                                     value={address.line1}
-                                                    onChange={(e) =>
+                                                    onChange={(line1) =>
                                                         setAddress({
                                                             ...address,
-                                                            line1: e.target
-                                                                .value,
+                                                            line1,
                                                         })
                                                     }
-                                                    placeholder="245 Market Street"
-                                                    aria-invalid={
+                                                    onPick={(s) => {
+                                                        const next = {
+                                                            ...address,
+                                                            line1:
+                                                                s.line1 ??
+                                                                address.line1,
+                                                            city:
+                                                                s.city ??
+                                                                address.city,
+                                                            postcode:
+                                                                s.postcode ??
+                                                                address.postcode,
+                                                            latitude: s.lat,
+                                                            longitude: s.lng,
+                                                        };
+                                                        setAddress(next);
+                                                        setPricedAddress(next);
+                                                    }}
+                                                    placeholder={
+                                                        map?.suggest
+                                                            ? 'Start typing your address'
+                                                            : region().streetExample
+                                                    }
+                                                    invalid={
                                                         !!errors[
                                                             'address.line1'
                                                         ]
@@ -528,7 +623,7 @@ export default function CheckoutPage({
                                                 />
                                             </Field>
                                             <Field
-                                                label="Apt, suite (optional)"
+                                                label="Flat or floor (optional)"
                                                 className="sm:col-span-2"
                                             >
                                                 <input
@@ -541,14 +636,14 @@ export default function CheckoutPage({
                                                                 .value,
                                                         })
                                                     }
-                                                    placeholder="Apt 4B"
+                                                    placeholder="Flat 4B, near the park"
                                                     className={inputClass(
                                                         false,
                                                     )}
                                                 />
                                             </Field>
                                             <Field
-                                                label="City"
+                                                label={region().city}
                                                 error={errors['address.city']}
                                                 className="sm:col-span-4"
                                             >
@@ -573,7 +668,7 @@ export default function CheckoutPage({
                                                 />
                                             </Field>
                                             <Field
-                                                label="ZIP code"
+                                                label={region().postcode}
                                                 error={
                                                     errors['address.postcode']
                                                 }
@@ -590,7 +685,7 @@ export default function CheckoutPage({
                                                                 e.target.value,
                                                         })
                                                     }
-                                                    placeholder="62701"
+                                                    placeholder={region().postcodeExample}
                                                     aria-invalid={
                                                         !!errors[
                                                             'address.postcode'
@@ -1313,10 +1408,12 @@ export default function CheckoutPage({
                                         quote ? money(quote.serviceFee) : '…'
                                     }
                                 />
-                                <SummaryRow
-                                    label="Tax"
-                                    value={quote ? money(quote.tax) : '…'}
-                                />
+                                {!quote?.taxIncluded && (
+                                    <SummaryRow
+                                        label={quote?.taxName ?? 'Tax'}
+                                        value={quote ? money(quote.tax) : '…'}
+                                    />
+                                )}
                                 {delivery && (
                                     <SummaryRow
                                         label={`Rider tip (${quote?.tipPercent ?? tip}%)`}
@@ -1329,6 +1426,12 @@ export default function CheckoutPage({
                                         {quote ? money(quote.total) : '…'}
                                     </dd>
                                 </div>
+                                {quote?.taxIncluded && quote.tax > 0 && (
+                                    <p className="-mt-1 text-right text-[13px] text-ember-caption">
+                                        Includes {money(quote.tax)}{' '}
+                                        {quote.taxName}
+                                    </p>
+                                )}
                             </dl>
 
                             {quoteFailed && (
@@ -1531,7 +1634,7 @@ function SummaryRow({
 
 function inputClass(invalid: boolean): string {
     return cn(
-        'h-12 rounded-[14px] border-[1.5px] bg-white px-3.5 text-base',
+        'h-12 w-full min-w-0 rounded-[14px] border-[1.5px] bg-white px-3.5 text-base',
         invalid ? 'border-ember-danger' : 'border-[#D9CCB9]',
     );
 }

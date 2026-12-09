@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Site\RestaurantDetails;
 use App\Operations\Operations;
 use App\Reservations\BookingRules;
 use Carbon\CarbonImmutable;
@@ -28,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Admin → Restaurant details replaces the .env address, phone and email everywhere.
+        // Quiet before the database is set up (fresh installs, migrations).
+        rescue(fn () => RestaurantDetails::apply(), report: false);
     }
 
     /**

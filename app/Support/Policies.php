@@ -46,7 +46,7 @@ class Policies
             'share' => ['Who we share it with',
                 'Our delivery riders receive your name, address, phone number and delivery notes for the order they are carrying.',
                 'Service providers that help us run the business, such as our payment processor, website host and email provider. They may use your information only to provide services to us.',
-                'To check that a delivery address is in our area, we look up the street address, city and ZIP code with OpenStreetMap’s Nominatim service. It does not receive your name or contact details. The map on our Contact page also loads from OpenStreetMap, which sees your IP address like any website you visit.',
+                'To check that a delivery address is in our area, we look up the street address, town and '.lcfirst(Region::labels()['postcode']).' with our map service (Geoapify, using OpenStreetMap data). It does not receive your name or contact details. The map on our Contact page also loads from OpenStreetMap, which sees your IP address like any website you visit.',
                 'Authorities, when the law requires it.',
                 'We do not sell your personal information.'],
             'cookies' => ['Cookies', 'We use only essential cookies and browser storage, to keep you signed in and remember your order. We do not use advertising or analytics cookies.'],

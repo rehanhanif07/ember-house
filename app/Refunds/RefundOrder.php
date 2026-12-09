@@ -63,7 +63,7 @@ class RefundOrder
                 $left = $item->quantity - $used->get("item-{$item->id}", 0);
                 $share = $subtotal > 0 ? (float) $item->line_total / $subtotal * $left / max(1, $item->quantity) : 0;
 
-                return ['key' => "item-{$item->id}", 'label' => $item->name, 'quantity' => $left, 'amount' => ($food + (float) $order->tax) * $share, 'food' => $food * $share];
+                return ['key' => "item-{$item->id}", 'label' => $item->name, 'quantity' => $left, 'amount' => ($food + ($order->tax_included ? 0 : (float) $order->tax)) * $share, 'food' => $food * $share];
             })
             ->concat(collect(['delivery_fee' => 'Delivery fee', 'service_fee' => 'Service fee', 'tip' => 'Rider tip'])
                 ->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label, 'quantity' => (float) $order->{$key} > 0 ? 1 - $used->get($key, 0) : 0, 'amount' => (float) $order->{$key}, 'food' => 0.0])

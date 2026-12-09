@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Operations\Operations;
 use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\OrderController;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Support\Money;
@@ -61,11 +63,13 @@ class PrintOrderController extends Controller
                     [$order->reward_name ?: 'Reward', -(float) $order->reward_value],
                     ['Delivery', (float) $order->delivery_fee],
                     ['Service fee', (float) $order->service_fee],
-                    ['Tax', (float) $order->tax],
+                    // Included tax (UK VAT) isn't added: it's noted under the total instead.
+                    [OrderController::taxLabel($order), $order->tax_included ? 0.0 : (float) $order->tax],
                     ['Rider tip', (float) $order->tip],
                 ])->filter(fn (array $l, int $i) => $i === 0 || abs($l[1]) > 0)
                     ->map(fn (array $l) => [$l[0], Money::format($l[1])])->values()->all(),
                 'total' => Money::format((float) $order->total),
+                'taxNote' => $order->tax_included && (float) $order->tax > 0 ? 'Includes '.Money::format((float) $order->tax).' '.app(Operations::class)->taxName() : null,
                 'payment' => match (true) {
                     $order->payment_status === PaymentStatus::Refunded => 'Refunded',
                     $order->payment_status === PaymentStatus::Paid => 'Paid by card',

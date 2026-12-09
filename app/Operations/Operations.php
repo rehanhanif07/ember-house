@@ -2,6 +2,7 @@
 
 namespace App\Operations;
 
+use App\Support\Region;
 use App\Enums\Fulfilment;
 use App\Models\OperationsSettings;
 use Carbon\CarbonImmutable;
@@ -79,8 +80,14 @@ class Operations
     public function deliversTo(?string $zip): bool
     {
         $zips = $this->get('zips');
+        $code = self::zip((string) $zip);
 
-        return $zips === [] || in_array(self::zip((string) $zip), $zips, true);
+        if ($zips === [] || in_array($code, $zips, true)) {
+            return true;
+        }
+
+        // UK: an area like "SE1" covers every postcode in it. The last 3 characters are the street part.
+        return Region::uk() && strlen($code) > 4 && in_array(substr($code, 0, -3), $zips, true);
     }
 
     /**
@@ -101,6 +108,30 @@ class Operations
     public function unit(): string
     {
         return ($this->all()['unit'] ?? 'mi') === 'km' ? 'km' : 'mi';
+    }
+
+    /** UK/AU: tax is already in the prices (and shown as included), not added on top. */
+    public function taxIncluded(): bool
+    {
+        return (bool) ($this->all()['tax_included'] ?? false);
+    }
+
+    /** "VAT", "GST" or "Tax". */
+    public function taxName(): string
+    {
+        return trim((string) ($this->all()['tax_name'] ?? '')) ?: 'Tax';
+    }
+
+    /** Straight line × this ≈ the distance by road. 1 is a straight line. */
+    public function roadFactor(): float
+    {
+        return min(2.0, max(1.0, (float) ($this->all()['road_factor'] ?? 1.3)));
+    }
+
+    /** Whether a new delivery address must have a pin. Only when there's a map to pin it on. */
+    public function pinRequired(): bool
+    {
+        return (bool) ($this->all()['pin_required'] ?? true) && $this->pin() !== null;
     }
 
     /** @return array{lat: float, lng: float}|null where the restaurant is on the map */

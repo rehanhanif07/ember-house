@@ -60,6 +60,8 @@ type Props = {
         deliveryFee: number;
         serviceFee: number;
         tax: number;
+        /** "VAT (included)" or "Tax". */
+        taxLabel: string;
         tip: number;
         total: number;
     };
@@ -464,7 +466,7 @@ export default function OrderTracking({
                                     label="Service fee"
                                     value={money(order.serviceFee)}
                                 />
-                                <Row label="Tax" value={money(order.tax)} />
+                                <Row label={order.taxLabel} value={money(order.tax)} />
                                 {order.tip > 0 && (
                                     <Row
                                         label="Rider tip"

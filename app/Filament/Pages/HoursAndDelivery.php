@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Support\Region;
 use App\Enums\Ability;
 use App\Enums\OrderStatus;
 use App\Enums\ReservationStatus;
@@ -85,6 +86,10 @@ class HoursAndDelivery extends Page
     {
         if ($switch === 'holiday') {
             $this->holiday['open'] = ! $this->holiday['open'];
+        } elseif ($switch === 'tax_included') {
+            $this->ops['tax_included'] = ! $this->ops['tax_included'];
+        } elseif ($switch === 'pin_required') {
+            $this->ops['pin_required'] = ! $this->ops['pin_required'];
         } elseif (isset($this->ops['week'][$day = (int) str($switch)->after('day.')->value()])) {
             $this->ops['week'][$day]['open'] = ! $this->ops['week'][$day]['open'];
         }
@@ -196,9 +201,13 @@ class HoursAndDelivery extends Page
             'ops.free_over' => [...$money, 'between:1,10000'],
             'ops.min_order' => [...$money, 'between:0,1000'],
             'ops.tax' => ['required', 'numeric', 'decimal:0,3', 'between:0,30'],
+            'ops.tax_included' => ['boolean'],
+            'ops.tax_name' => ['required', 'string', 'max:12'],
             'ops.service_fee' => [...$money, 'between:0,100'],
             'ops.zips' => ['nullable', 'string', 'max:2000', 'regex:/^[A-Za-z0-9\s,\-]*$/'],
             'ops.unit' => ['required', 'in:mi,km'],
+            'ops.road_factor' => ['required', 'numeric', 'decimal:0,2', 'between:1,2'],
+            'ops.pin_required' => ['boolean'],
             'ops.bands' => ['present', 'array', 'max:'.self::MAX_BANDS],
             'ops.bands.*.upto' => ['required', 'numeric', 'between:0.1,100', 'distinct'],
             'ops.bands.*.fee' => [...$money, 'between:0,100'],
@@ -211,6 +220,7 @@ class HoursAndDelivery extends Page
             'ops.free_over.*' => 'Use 1 or more. For free delivery, make the fee 0.',
             'ops.min_order.*' => 'Use 0 to 1,000.',
             'ops.tax.*' => 'Use 0 to 30.',
+            'ops.tax_name.*' => 'Name the tax, like VAT.',
             'ops.service_fee.*' => 'Use 0 to 100.',
             'ops.zips.*' => 'Use ZIP codes with commas between them.',
             'ops.bands.*.upto.distinct' => 'Each band needs a different distance.',
@@ -219,6 +229,7 @@ class HoursAndDelivery extends Page
             'ops.lat.required' => 'Set where the restaurant is first.',
             'ops.lng.required' => 'Set where the restaurant is first.',
             'ops.currency.*' => 'Use up to 4 characters, like $, £, € or Rs.',
+            'ops.road_factor.*' => 'Use 1 to 2, like 1.3.',
             'ops.lat.*' => 'Use a latitude from -90 to 90, like 31.5204.',
             'ops.lng.*' => 'Use a longitude from -180 to 180, like 74.3587.',
         ])['ops'];
@@ -234,6 +245,10 @@ class HoursAndDelivery extends Page
         }
 
         $data['currency'] = trim($data['currency']);
+        $data['road_factor'] = (float) $data['road_factor'];
+        $data['tax_included'] = (bool) $data['tax_included'];
+        $data['tax_name'] = trim($data['tax_name']);
+        $data['pin_required'] = (bool) $data['pin_required'];
         $data['bands'] = collect($data['bands'])->map(fn (array $b) => ['upto' => (float) $b['upto'], 'fee' => (float) $b['fee']])->sortBy('upto')->values()->all();
 
         $data['holidays'] = collect($data['holidays'])->where('date', '>=', $today)->sortBy('date')->values()->all();
@@ -266,7 +281,7 @@ class HoursAndDelivery extends Page
             'summary' => "Delivery in {$o['delivery_slot']}-min slots, pickup in {$o['pickup_slot']}-min slots. Orders over ".Money::format((float) $o['large_amount'])." need {$o['large_hours']} hours’ notice. "
                 .($bands === [] ? 'Delivery for '.Money::format((float) $o['delivery_fee']) : 'Delivery by distance').', free over '.Money::format((float) $o['free_over']).match (true) {
                     $bands !== [] && is_numeric(end($bands)['upto'] ?? null) => ', up to '.(float) end($bands)['upto']." {$o['unit']} away.",
-                    trim((string) $o['zips']) !== '' => ', to the ZIP codes listed.',
+                    trim((string) $o['zips']) !== '' => ', to the '.Region::labels()['postcodes'].' listed.',
                     default => '.',
                 },
             'dirty' => $this->saved() != $o,
@@ -305,6 +320,10 @@ class HoursAndDelivery extends Page
 
         return [...$data, 'zips' => implode(', ', $data['zips']), ...collect(['lat', 'lng'])->mapWithKeys(fn (string $k) => [$k => isset($data[$k]) ? (string) $data[$k] : '']),
             'unit' => $operations->unit(),
+            'road_factor' => (string) $operations->roadFactor(),
+            'pin_required' => (bool) ($data['pin_required'] ?? true),
+            'tax_included' => $operations->taxIncluded(),
+            'tax_name' => $operations->taxName(),
             'bands' => collect($operations->bands())->map(fn (array $b) => ['upto' => (string) $b['upto'], 'fee' => number_format($b['fee'], 2, '.', '')])->all(),
             'currency' => Money::sign(),
         ];

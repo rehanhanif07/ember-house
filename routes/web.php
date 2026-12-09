@@ -8,11 +8,13 @@ use App\Http\Controllers\Account\ProfileController as AccountProfileController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FavouriteController;
+use App\Http\Controllers\GeoController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PolicyController;
 use App\Http\Controllers\ReservationController;
+use App\Http\Controllers\RiderController;
 use App\Http\Controllers\Staff\AvailabilityController;
 use App\Http\Controllers\Staff\KitchenController;
 use App\Http\Controllers\Staff\OrdersBoardController;
@@ -62,6 +64,8 @@ Route::middleware('auth')->group(function () {
     Route::post('orders/{order}/rating', [OrderController::class, 'rate'])->name('orders.rate');
 
     Route::get('account', AccountController::class)->name('account');
+    Route::get('geo/reverse', [GeoController::class, 'reverse'])->middleware('throttle:30,1,geo')->name('geo.reverse');
+    Route::get('geo/suggest', [GeoController::class, 'suggest'])->middleware('throttle:60,1,geo-suggest')->name('geo.suggest');
     Route::patch('account/profile', [AccountProfileController::class, 'update'])->name('account.profile.update');
     Route::post('account/addresses', [AddressController::class, 'store'])->name('account.addresses.store');
     Route::post('account/addresses/{address}/default', [AddressController::class, 'makeDefault'])->name('account.addresses.default');
@@ -116,6 +120,12 @@ Route::middleware(['auth', 'can:orders.manage'])->prefix('staff')->name('staff.'
 });
 
 require __DIR__.'/settings.php';
+
+// The rider's phone page: their personal link is the key, so no sign-in.
+Route::middleware('throttle:60,1,rider')->group(function () {
+    Route::get('r/{token}', [RiderController::class, 'show'])->name('rider.show');
+    Route::post('r/{token}/orders/{order}/delivered', [RiderController::class, 'delivered'])->name('rider.delivered');
+});
 
 // Unknown addresses go through the web middleware, so the not-found page knows who's signed in.
 Route::fallback(fn () => abort(404));

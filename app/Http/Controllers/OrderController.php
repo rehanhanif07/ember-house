@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Operations\Operations;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
@@ -66,6 +67,7 @@ class OrderController extends Controller
                 'deliveryFee' => (float) $order->delivery_fee,
                 'serviceFee' => (float) $order->service_fee,
                 'tax' => (float) $order->tax,
+                'taxLabel' => self::taxLabel($order),
                 'tip' => (float) $order->tip,
                 'total' => (float) $order->total,
             ],
@@ -141,5 +143,13 @@ class OrderController extends Controller
         return $order->fresh()->status === OrderStatus::AwaitingPayment
             ? to_route('orders.pay', $order)
             : to_route('orders.show', $order)->with('placed', true);
+    }
+
+    /** "VAT (included)" when it was in the prices, "Tax" when it was added on top. */
+    public static function taxLabel(Order $order): string
+    {
+        $name = app(Operations::class)->taxName();
+
+        return $order->tax_included ? "{$name} (included)" : $name;
     }
 }

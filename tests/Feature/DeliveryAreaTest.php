@@ -12,6 +12,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
@@ -52,6 +53,7 @@ class DeliveryAreaTest extends TestCase
         $this->customer = User::factory()->create();
         // Under the free delivery amount.
         $this->dish = Dish::factory()->create(['price' => 20]);
+        $this->settings(['road_factor' => 1, 'pin_required' => false]);
     }
 
     protected function tearDown(): void
@@ -116,7 +118,7 @@ class DeliveryAreaTest extends TestCase
         // A refused address isn't saved to the account.
         $this->assertSame(['9 Mid Street'], $this->customer->addresses()->pluck('line1')->all());
 
-        Http::assertSent(fn (Request $r) => str_contains($r->header('User-Agent')[0] ?? '', 'delivery check') && $r['viewbox'] !== null);
+        Http::assertSent(fn (Request $r) => str_contains($r->header('User-Agent')[0] ?? '', 'address check') && $r['viewbox'] !== null);
     }
 
     public function test_kilometres_and_free_delivery(): void
@@ -175,14 +177,37 @@ class DeliveryAreaTest extends TestCase
         Sleep::assertSleptTimes(1);
     }
 
-    public function test_without_bands_nothing_is_looked_up(): void
+    public function test_without_a_map_pin_nothing_is_looked_up(): void
     {
         Http::fake();
-        $this->settings(['zips' => ['62701'], 'delivery_fee' => 3.5, ...self::PIN]);
+        $this->settings(['zips' => ['62701'], 'delivery_fee' => 3.5]);
 
         $this->quote()->assertJson(['deliveryFee' => 3.5, 'deliveryFeeKnown' => true]);
         $this->order()->assertSessionHasNoErrors();
         Http::assertNothingSent();
+        $this->assertNull(Order::query()->sole()->latitude);
+    }
+
+    public function test_the_spot_is_saved_on_the_order_and_a_saved_address_is_never_looked_up_again(): void
+    {
+        $this->fakeMap();
+        // A pin without bands: a flat fee, but the rider still gets a map.
+        $this->settings(['zips' => [], 'delivery_fee' => 3.5, ...self::PIN]);
+
+        $this->order('9 Mid Street')->assertSessionHasNoErrors();
+        $order = Order::query()->sole();
+        $this->assertSame('31.5604000', $order->latitude);
+        $this->assertSame('74.3587000', $order->longitude);
+        $address = $this->customer->addresses()->sole();
+        $this->assertSame('31.5604000', $address->latitude);
+        $this->assertSame('3.50', $order->delivery_fee);
+
+        // Next time, by its saved id: no lookup at all, even after the remembered answer is gone.
+        Cache::flush();
+        Http::fake();
+        $this->actingAs($this->customer)->post('/checkout', [...$this->cart('', ''), 'address' => null, 'address_id' => $address->id])->assertSessionHasNoErrors();
+        Http::assertNothingSent();
+        $this->assertSame('31.5604000', Order::query()->latest('id')->first()->latitude);
     }
 
     public function test_managers_set_the_bands_unit_pin_and_currency(): void

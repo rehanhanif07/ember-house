@@ -36,6 +36,9 @@ class QuoteRequest extends FormRequest
             'address.line2' => ['nullable', 'string', 'max:80'],
             'address.city' => ['nullable', 'string', 'max:80'],
             'address.postcode' => ['nullable', 'string', 'max:20'],
+            // Where the customer put the pin, if they used the map.
+            'address.latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:address.longitude'],
+            'address.longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:address.latitude'],
         ];
     }
 
@@ -84,6 +87,11 @@ class QuoteRequest extends FormRequest
 
         $fields = ['line1', 'line2', 'city', 'postcode'];
         $address = new Address(['label' => null, ...collect($fields)->mapWithKeys(fn (string $f) => [$f => $this->validated("address.{$f}")])->all()]);
+
+        // The customer's own pin beats looking the address up.
+        if (is_numeric($this->validated('address.latitude')) && is_numeric($this->validated('address.longitude'))) {
+            $address->forceFill(['latitude' => $this->validated('address.latitude'), 'longitude' => $this->validated('address.longitude')]);
+        }
 
         return filled($address->line1) && filled($address->city) && filled($address->postcode) ? $address : null;
     }

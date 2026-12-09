@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { CartProvider } from '@/lib/cart';
 import { setCurrencySign } from '@/lib/menu';
+import { setRegion } from '@/lib/region';
 import AuthLayout from '@/layouts/auth-layout';
 import CheckoutLayout from '@/layouts/checkout-layout';
 import SiteLayout from '@/layouts/site-layout';
@@ -39,8 +40,8 @@ void createInertiaApp({
                 name === 'orders/pay' ||
                 name === 'reservations/card':
                 return CheckoutLayout;
-            // Staff screens draw their own frame (StaffShell).
-            case name.startsWith('staff/'):
+            // Staff screens and the rider's phone page draw their own frame.
+            case name.startsWith('staff/') || name === 'rider':
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
@@ -51,6 +52,7 @@ void createInertiaApp({
     strictMode: true,
     withApp(app, { page }) {
         setCurrencySign(page.props.currency);
+        setRegion(page.props.region);
 
         return (
             <CartProvider>
@@ -67,9 +69,10 @@ void createInertiaApp({
 });
 
 // Each visit brings the currency sign, in case it changed.
-router.on('navigate', (event) =>
-    setCurrencySign(event.detail.page.props.currency),
-);
+router.on('navigate', (event) => {
+    setCurrencySign(event.detail.page.props.currency);
+    setRegion(event.detail.page.props.region);
+});
 
 // This will set light / dark mode on load...
 initializeTheme();

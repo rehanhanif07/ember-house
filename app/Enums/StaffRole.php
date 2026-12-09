@@ -4,7 +4,8 @@ namespace App\Enums;
 
 /**
  * Team roles. Customers have no role.
- * Riders are listed so staff can assign deliveries to them, but they never sign in.
+ * Riders are listed so staff can assign deliveries to them. They don't sign in: they open
+ * their deliveries from a personal phone link (Team → Phone link).
  */
 enum StaffRole: string
 {

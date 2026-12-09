@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { getJson } from '@/lib/http';
 import { formatMinutes, money } from '@/lib/menu';
+import { region } from '@/lib/region';
 import { cn } from '@/lib/utils';
 import { contact as contactRoute, home } from '@/routes';
 import {
@@ -520,7 +521,7 @@ export default function BookTable({
                                                     onChange={(e) =>
                                                         setPhone(e.target.value)
                                                     }
-                                                    placeholder="(555) 010-2030"
+                                                    placeholder={region().phoneExample}
                                                     className={input(
                                                         !!errors.contact_phone,
                                                     )}

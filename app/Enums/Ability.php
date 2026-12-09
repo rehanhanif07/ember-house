@@ -45,7 +45,7 @@ enum Ability: string
             self::ReservationsManage => 'Reservation rules',
             self::ReservationsCheckIn => 'Check in reservations',
             self::NoShowFeesCharge => 'Charge or waive no-show fees',
-            self::WebsiteEdit => 'Edit the website’s home page',
+            self::WebsiteEdit => 'Edit website content and restaurant details',
         };
     }
 

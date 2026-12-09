@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Checkout\CheckoutCalculator;
 use App\Checkout\PlaceOrder;
 use App\Enums\PaymentMethod;
+use App\Geo\MapSettings;
 use App\Http\Requests\Checkout\PlaceOrderRequest;
 use App\Http\Requests\Checkout\QuoteRequest;
 use App\Loyalty\EmberClub;
@@ -26,6 +27,8 @@ class CheckoutController extends Controller
         $c = config('ember.checkout');
 
         return Inertia::render('checkout', [
+            // For dropping a pin on a new address.
+            'map' => MapSettings::forPage($operations),
             'contact' => ['name' => $user->name, 'email' => $user->email, 'phone' => $user->phone],
             'addresses' => $user->addresses()->orderByDesc('is_default')->latest()->get()->map(fn (Address $a) => [
                 'id' => $a->id,
@@ -63,7 +66,7 @@ class CheckoutController extends Controller
             $request->address(),
         );
 
-        unset($quote['promo']['id']);
+        unset($quote['promo']['id'], $quote['deliverySpot']);
 
         return response()->json($quote);
     }

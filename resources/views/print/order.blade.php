@@ -72,6 +72,7 @@
                 <div class="row"><span>{{ $label }}</span><span>{{ $amount }}</span></div>
             @endforeach
             <div class="row big" style="margin-top: 4px;"><span>Total</span><span>{{ $order['total'] }}</span></div>
+            @if ($order['taxNote']) <div class="small" style="text-align: right;">{{ $order['taxNote'] }}</div> @endif
             <div class="{{ $order['paid'] ? 'bold' : 'inverse' }}" style="margin-top: 6px;">{{ $order['payment'] }}</div>
             @if ($order['allergy']) <div class="alert">Allergy: {{ $order['allergy'] }}</div> @endif
             <hr>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -44,6 +45,21 @@ class LoyaltySettings extends Model
     /** @return array{name: string, value: float|null}|null null when the birthday treat is off */
     public function treat(): ?array
     {
-        return $this->is_on && $this->birthday_on ? config("ember.loyalty.birthday_treats.{$this->birthday_treat}") : null;
+        $treat = config("ember.loyalty.birthday_treats.{$this->birthday_treat}");
+
+        return $this->is_on && $this->birthday_on && $treat ? self::named($treat) : null;
+    }
+
+    /**
+     * A treat with its amount written in the current currency.
+     *
+     * @param  array{name: string, value: float|null}  $treat
+     * @return array{name: string, value: float|null}
+     */
+    public static function named(array $treat): array
+    {
+        $value = (float) ($treat['value'] ?? 0);
+
+        return [...$treat, 'name' => str_replace('{amount}', Money::format($value, floor($value) === $value ? 0 : 2), $treat['name'])];
     }
 }

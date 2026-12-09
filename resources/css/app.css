@@ -301,3 +301,21 @@
         transform: none;
     }
 }
+
+/* The customer's pin on an address map: a flame drop, its tip on the spot. */
+.eh-drop-pin {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    cursor: grab;
+}
+
+.eh-drop-pin i {
+    display: block;
+    width: 30px;
+    height: 30px;
+    border: 4px solid #fff;
+    border-radius: 50% 50% 50% 0;
+    background: var(--color-ember-flame);
+    box-shadow: 0 0 0 6px rgb(232 93 42 / 0.25);
+    transform: rotate(-45deg);
+}

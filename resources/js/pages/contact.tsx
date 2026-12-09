@@ -5,6 +5,7 @@ import type { FormEvent, ReactNode } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { RestaurantMap } from '@/components/site/restaurant-map';
 import type { MapPin as RestaurantPin } from '@/components/site/restaurant-map';
+import { region } from '@/lib/region';
 import { cn } from '@/lib/utils';
 import { home, policies } from '@/routes';
 import { send } from '@/routes/contact';
@@ -28,6 +29,8 @@ type Props = {
         phone: string;
         email: string;
         social: Record<string, string>;
+        /** "Getting here" notes, set in Admin → Restaurant details. */
+        gettingHere: { title: string; text: string }[];
     };
 };
 
@@ -148,21 +151,15 @@ export default function Contact({
                             ) : (
                                 <MapDrawing />
                             )}
-                            <div className="grid gap-4 p-5 sm:grid-cols-3">
-                                <Note title="By car">
-                                    Free lot behind the restaurant, entrance on
-                                    3rd Avenue. Two accessible spaces by the
-                                    side door.
-                                </Note>
-                                <Note title="By bus">
-                                    Routes 4 and 11 stop at Market and 3rd, a
-                                    1-minute walk.
-                                </Note>
-                                <Note title="Accessibility">
-                                    Step-free entrance, accessible restroom and
-                                    wide aisles throughout.
-                                </Note>
-                            </div>
+                            {restaurant.gettingHere.length > 0 && (
+                                <div className="grid gap-4 p-5 sm:grid-cols-3">
+                                    {restaurant.gettingHere.map((note) => (
+                                        <Note key={note.title} title={note.title}>
+                                            {note.text}
+                                        </Note>
+                                    ))}
+                                </div>
+                            )}
                             <div className="px-5 pb-5">
                                 <a
                                     href={directions}
@@ -477,7 +474,7 @@ function MessageForm({
                             value={data.phone}
                             onChange={(e) => setData('phone', e.target.value)}
                             aria-invalid={!!errors.phone}
-                            placeholder="(555) 010-2030"
+                            placeholder={region().phoneExample}
                             className={cn(inputClass(errors.phone), 'h-[52px]')}
                         />
                     </FormField>

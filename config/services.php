@@ -7,6 +7,11 @@ return [
         'url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
     ],
 
+    // Address search and suggestions while typing. Without a key, Nominatim is used (no suggestions).
+    'geoapify' => [
+        'key' => env('GEOAPIFY_KEY'),
+    ],
+
     // Map pictures for the Contact page. The credit must stay visible on the map.
     'map_tiles' => [
         'url' => env('MAP_TILES_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),

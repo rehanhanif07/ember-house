@@ -5,6 +5,7 @@ import { contact, home, menu, policies } from '@/routes';
 export function SiteFooter() {
     const year = new Date().getFullYear();
     const hours = (usePage().props.openingHours ?? []) as string[];
+    const { site } = usePage().props;
 
     return (
         <footer className="bg-[#141210] text-[#CFC4B4]">
@@ -58,12 +59,16 @@ export function SiteFooter() {
                         <span className="font-bold text-ember-cream">
                             Visit
                         </span>
-                        <span>245 Market Street, Springfield</span>
+                        <span>
+                            {site.address}
+                            <br />
+                            {site.cityLine}
+                        </span>
                         <a
-                            href="tel:+15550123456"
+                            href={`tel:${site.phone.replace(/[^\d+]/g, '')}`}
                             className="hover:text-ember-gold"
                         >
-                            (555) 012-3456
+                            {site.phone}
                         </a>
                         {hours.map((h) => (
                             <span key={h}>{h}</span>

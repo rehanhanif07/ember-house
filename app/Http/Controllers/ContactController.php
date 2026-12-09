@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Region;
 use App\Geo\DeliveryArea;
+use App\Geo\MapSettings;
 use App\Models\ContactMessage;
 use App\Operations\Operations;
 use Illuminate\Http\RedirectResponse;
@@ -32,16 +34,20 @@ class ContactController extends Controller
             'lastOrderBefore' => (int) $operations->get('last_order_before'),
             'deliveryArea' => match (true) {
                 ($summary = $area->summary()) !== null => $summary.' The exact fee is shown at checkout.',
-                $zips !== [] => 'We deliver to these ZIP codes: '.implode(', ', $zips).'. Fees are shown at checkout.',
+                $zips !== [] => 'We deliver to these '.Region::labels()['postcodes'].': '.implode(', ', $zips).'. Fees are shown at checkout.',
                 default => null,
             },
-            'map' => ($pin = $operations->pin()) ? [...$pin, 'tiles' => config('services.map_tiles.url'), 'credit' => config('services.map_tiles.credit')] : null,
+            'map' => MapSettings::forPage($operations),
             'restaurant' => [
                 'address' => config('ember.address'),
                 'cityLine' => config('ember.city_line'),
                 'phone' => config('ember.phone'),
                 'email' => config('ember.email'),
                 'social' => array_filter(config('ember.social')),
+                'gettingHere' => collect(['car' => 'By car', 'bus' => 'By bus', 'access' => 'Accessibility'])
+                    ->map(fn (string $title, string $key) => ['title' => $title, 'text' => trim((string) (config('ember.getting_here')[$key] ?? ''))])
+                    ->filter(fn (array $note) => $note['text'] !== '')
+                    ->values(),
             ],
         ]);
     }

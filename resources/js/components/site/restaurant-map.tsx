@@ -8,6 +8,10 @@ export type MapPin = {
     tiles: string;
     /** The map's credit line (HTML). It must stay visible. */
     credit: string;
+    /** New addresses must be pinned (address forms only). */
+    pinRequired?: boolean;
+    /** Addresses are suggested while typing (Geoapify is set up). */
+    suggest?: boolean;
 };
 
 const PIN = `<div class="eh-map-pin"><span>Ember House</span><i></i></div>`;

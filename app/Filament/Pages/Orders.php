@@ -257,7 +257,7 @@ class Orders extends Page
             'problems' => $order->problems->pluck('message'),
             'items' => $order->items->map(fn (OrderItem $i) => ['name' => "{$i->quantity}× {$i->name}", 'detail' => collect([$i->choiceSummary(), $i->note ? "Note: {$i->note}" : null])->filter()->join(' · '), 'price' => $money($i->line_total)]),
             'discounts' => (float) $order->discount + (float) $order->reward_value > 0 ? '−'.$money((float) $order->discount + (float) $order->reward_value) : null,
-            'fees' => $money((float) $order->delivery_fee + (float) $order->service_fee + (float) $order->tax + (float) $order->tip),
+            'fees' => $money((float) $order->delivery_fee + (float) $order->service_fee + ($order->tax_included ? 0 : (float) $order->tax) + (float) $order->tip),
             'totalLabel' => $order->payment_status !== PaymentStatus::Unpaid || ($cash && $order->status === OrderStatus::Completed) ? 'Total paid' : 'Total',
             'total' => $money($order->total),
             'refunded' => $refunds->refunded($order) > 0 ? '−'.$money($refunds->refunded($order)) : null,

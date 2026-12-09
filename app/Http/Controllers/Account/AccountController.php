@@ -6,6 +6,7 @@ use App\Checkout\CartPricer;
 use App\Checkout\OrderTiming;
 use App\Enums\OrderStatus;
 use App\Enums\ReservationStatus;
+use App\Geo\MapSettings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use App\Loyalty\EmberClub;
@@ -15,6 +16,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Operations\Operations;
 use App\Payments\SavedCards;
 use App\Support\Payments;
 use Illuminate\Validation\Rules\Password;
@@ -101,6 +103,7 @@ class AccountController extends Controller
             ]),
             'freeCancelHours' => (int) config('ember.ordering.free_cancel_hours'),
             'cardsEnabled' => $cardsOn,
+            'map' => $tab === 'addresses' ? MapSettings::forPage(app(Operations::class)) : null,
             'security' => [
                 'passwordRules' => Password::defaults()->toPasswordRulesString(),
                 'passwordSaved' => $request->session()->get('status') === 'password-updated',

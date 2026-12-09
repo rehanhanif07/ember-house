@@ -11,6 +11,13 @@ return [
     'city_line' => env('RESTAURANT_CITY_LINE', 'Springfield, IL 62701'),
     'founded' => 2014,
 
+    // The "Getting here" notes on the Contact page. Empty ones are left off.
+    'getting_here' => [
+        'car' => 'Free lot behind the restaurant, entrance on 3rd Avenue. Two accessible spaces by the side door.',
+        'bus' => 'Routes 4 and 11 stop at Market and 3rd, a 1-minute walk.',
+        'access' => 'Step-free entrance, accessible restroom and wide aisles throughout.',
+    ],
+
     // Full links to your pages. Empty ones are left off the contact page.
     'social' => [
         'Instagram' => env('RESTAURANT_INSTAGRAM'),
@@ -21,6 +28,9 @@ return [
     // Hides the "Template text" notice on the policy pages. Set it once a lawyer has
     // reviewed App\Support\Policies and the chef has checked every dish's allergens.
     'policies_reviewed' => env('RESTAURANT_POLICIES_REVIEWED', false),
+
+    // Two letters, e.g. "gb": address searches stay in this country.
+    'country' => env('RESTAURANT_COUNTRY'),
 
     // Off until launch: no page shows on Google. When on, the public website can be
     // listed; accounts, checkout, staff and admin never are.
@@ -59,6 +69,10 @@ return [
         'bands' => [],
         // 'mi' or 'km', for the bands.
         'unit' => 'mi',
+        // Roads aren't straight: the straight-line distance times this is close to the drive.
+        'road_factor' => 1.3,
+        // New delivery addresses need a pin on the map (once the restaurant's pin is set).
+        'pin_required' => true,
         // Shown before prices everywhere. Card payments are charged in CASHIER_CURRENCY.
         'currency' => '$',
         // The restaurant on the map, for the delivery radius and the Contact page.
@@ -67,8 +81,15 @@ return [
         'delivery_fee' => 3.99,
         'free_over' => 35.00,
         'min_order' => 0.00,
-        // Percent, charged on the food after discounts.
+        // Percent. US-style: added on top of the food after discounts. UK/AU-style (tax_included):
+        // already in the menu prices and delivery/service fees, and shown as "VAT (included)".
         'tax' => 8.25,
+        'tax_included' => in_array(strtolower((string) env('RESTAURANT_COUNTRY')), ['gb', 'au'], true),
+        'tax_name' => match (strtolower((string) env('RESTAURANT_COUNTRY'))) {
+            'gb' => 'VAT',
+            'au' => 'GST',
+            default => 'Tax',
+        },
         'service_fee' => 1.50,
     ],
 
@@ -153,7 +174,8 @@ return [
             'dessert' => ['name' => 'Free dessert', 'value' => 8.99],
             'drink' => ['name' => 'Free drink', 'value' => 4.99],
             'double' => ['name' => 'Double points for the day', 'value' => null],
-            'ten' => ['name' => '$10 off', 'value' => 10.00],
+            // {amount} becomes the value with the currency sign, e.g. "$10 off" or "Rs 10 off".
+            'ten' => ['name' => '{amount} off', 'value' => 10.00],
         ],
     ],
 

@@ -12,6 +12,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            region: import('@/lib/region').Region;
+            site: { address: string; cityLine: string; phone: string };
             /** The currency sign, like "$" or "Rs". */
             currency: string;
             [key: string]: unknown;

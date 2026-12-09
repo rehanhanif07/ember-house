@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $postcode
  * @property string|null $instructions
  * @property bool $is_default
+ * @property string|null $latitude found on the map at checkout
+ * @property string|null $longitude
  */
 #[Fillable(['label', 'line1', 'line2', 'city', 'postcode', 'instructions', 'is_default'])]
 class Address extends Model

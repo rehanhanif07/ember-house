@@ -23,12 +23,16 @@ import {
 } from '@/components/account/security-section';
 import type { Security } from '@/components/account/security-section';
 import { BirthdayFields } from '@/components/birthday-fields';
+import { AddressSuggest } from '@/components/site/address-suggest';
+import { LocationPicker } from '@/components/site/location-picker';
+import type { MapPin as MapSettings } from '@/components/site/restaurant-map';
 import type { BirthdayPart } from '@/components/birthday-fields';
 import { useInitials } from '@/hooks/use-initials';
 import { useCart } from '@/lib/cart';
 import { earnText } from '@/lib/club';
 import type { ClubCard } from '@/lib/club';
 import { money } from '@/lib/menu';
+import { region } from '@/lib/region';
 import { cn } from '@/lib/utils';
 import { account, checkout, logout, menu } from '@/routes';
 import {
@@ -136,6 +140,8 @@ type Props = {
     addresses: Address[];
     freeCancelHours: number;
     cardsEnabled: boolean;
+    /** For dropping a pin on a new address (Addresses tab only). */
+    map: MapSettings | null;
     security: Security;
     /** "Visa •••• 4242", or null with no saved card. */
     defaultCard: string | null;
@@ -984,17 +990,20 @@ function Favorites({ favorites }: Props) {
 
 /* ---------- Addresses ---------- */
 
-function Addresses({ addresses }: Props) {
+function Addresses({ addresses, map }: Props) {
     const { errors } = usePage().props as { errors: Record<string, string> };
     const [adding, setAdding] = useState(addresses.length === 0);
-    const [form, setForm] = useState({
+    const empty = {
         label: '',
         line1: '',
         line2: '',
         city: '',
         postcode: '',
         instructions: '',
-    });
+        latitude: null as number | null,
+        longitude: null as number | null,
+    };
+    const [form, setForm] = useState(empty);
     const [busy, setBusy] = useState(false);
 
     const save = (e: FormEvent) => {
@@ -1004,21 +1013,23 @@ function Addresses({ addresses }: Props) {
             preserveScroll: true,
             onSuccess: () => {
                 setAdding(false);
-                setForm({
-                    label: '',
-                    line1: '',
-                    line2: '',
-                    city: '',
-                    postcode: '',
-                    instructions: '',
-                });
+                setForm(empty);
             },
             onFinish: () => setBusy(false),
         });
     };
 
     const set =
-        (key: keyof typeof form) => (e: { target: { value: string } }) =>
+        (
+            key:
+                | 'label'
+                | 'line1'
+                | 'line2'
+                | 'city'
+                | 'postcode'
+                | 'instructions',
+        ) =>
+        (e: { target: { value: string } }) =>
             setForm({ ...form, [key]: e.target.value });
 
     return (
@@ -1041,9 +1052,41 @@ function Addresses({ addresses }: Props) {
             {adding && (
                 <form
                     onSubmit={save}
-                    className="grid gap-3 rounded-[22px] border-2 border-ember-flame bg-white p-5 sm:grid-cols-6"
+                    className="grid items-end gap-3 rounded-[22px] border-2 border-ember-flame bg-white p-5 sm:grid-cols-6"
                 >
                     <span className="font-bold sm:col-span-6">New address</span>
+                    {map && (
+                        <LocationPicker
+                            map={map}
+                            error={errors['latitude']}
+                            value={
+                                form.latitude !== null &&
+                                form.longitude !== null
+                                    ? {
+                                          lat: form.latitude,
+                                          lng: form.longitude,
+                                      }
+                                    : null
+                            }
+                            onPick={(spot, found) =>
+                                setForm((f) => ({
+                                    ...f,
+                                    latitude: spot.lat,
+                                    longitude: spot.lng,
+                                    line1: found?.line1 ?? f.line1,
+                                    city: found?.city ?? f.city,
+                                    postcode: found?.postcode ?? f.postcode,
+                                }))
+                            }
+                            onClear={() =>
+                                setForm((f) => ({
+                                    ...f,
+                                    latitude: null,
+                                    longitude: null,
+                                }))
+                            }
+                        />
+                    )}
                     <Input
                         label="Name (optional)"
                         className="sm:col-span-2"
@@ -1051,24 +1094,43 @@ function Addresses({ addresses }: Props) {
                         onChange={set('label')}
                         placeholder="Home, Work"
                     />
+                    <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-4">
+                        Street address
+                        <AddressSuggest
+                            enabled={!!map?.suggest}
+                            autoComplete={map?.suggest ? 'off' : 'address-line1'}
+                            value={form.line1}
+                            onChange={(line1) => setForm((f) => ({ ...f, line1 }))}
+                            onPick={(s) =>
+                                setForm((f) => ({
+                                    ...f,
+                                    line1: s.line1 ?? f.line1,
+                                    city: s.city ?? f.city,
+                                    postcode: s.postcode ?? f.postcode,
+                                    latitude: s.lat,
+                                    longitude: s.lng,
+                                }))
+                            }
+                            placeholder={map?.suggest ? 'Start typing the address' : region().streetExample}
+                            invalid={!!errors['line1']}
+                            className={cn(
+                                'h-12 w-full rounded-[14px] border-[1.5px] bg-white px-3.5 text-base',
+                                errors['line1'] ? 'border-ember-danger' : 'border-[#D9CCB9]',
+                            )}
+                        />
+                        {errors['line1'] && (
+                            <span className="text-[13px] text-ember-danger">{errors['line1']}</span>
+                        )}
+                    </label>
                     <Input
-                        label="Street address"
-                        className="sm:col-span-4"
-                        value={form.line1}
-                        onChange={set('line1')}
-                        autoComplete="address-line1"
-                        placeholder="245 Market Street"
-                        error={errors['line1']}
-                    />
-                    <Input
-                        label="Apt, suite (optional)"
+                        label="Flat or floor (optional)"
                         className="sm:col-span-2"
                         value={form.line2}
                         onChange={set('line2')}
                         autoComplete="address-line2"
                     />
                     <Input
-                        label="City"
+                        label={region().city}
                         className="sm:col-span-2"
                         value={form.city}
                         onChange={set('city')}
@@ -1076,7 +1138,7 @@ function Addresses({ addresses }: Props) {
                         error={errors['city']}
                     />
                     <Input
-                        label="ZIP code"
+                        label={region().postcode}
                         className="sm:col-span-2"
                         value={form.postcode}
                         onChange={set('postcode')}

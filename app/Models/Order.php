@@ -66,6 +66,7 @@ use Illuminate\Support\Carbon;
     'address', 'rider_note', 'payment_method', 'payment_status', 'stripe_payment_intent', 'promo_code_id', 'promo_code',
     'reward_key', 'reward_name', 'reward_points', 'reward_value', 'subtotal', 'discount', 'delivery_fee', 'service_fee', 'tax', 'tip_percent', 'tip', 'total', 'placed_at',
     'preparing_at', 'ready_at', 'out_for_delivery_at', 'completed_at', 'cancelled_at', 'rating', 'prep_minutes', 'rider_id', 'rejection_reason', 'extra_minutes',
+    'latitude', 'longitude', 'tax_included',
 ])]
 class Order extends Model
 {
@@ -130,6 +131,7 @@ class Order extends Model
             'delivery_fee' => 'decimal:2',
             'service_fee' => 'decimal:2',
             'tax' => 'decimal:2',
+            'tax_included' => 'boolean',
             'tip' => 'decimal:2',
             'total' => 'decimal:2',
             'tip_percent' => 'integer',
