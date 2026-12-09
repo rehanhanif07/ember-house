@@ -141,11 +141,88 @@ function deliveryMap(root: HTMLElement, wire: Wire): void {
     window.setInterval(() => box.isConnected && draw(), 1500);
 }
 
+/**
+ * Admin → Restaurant details: click the map or drag the pin to place the restaurant. The page
+ * fills in the address from the pin (`pinned`), and "Find this address on the map" moves it.
+ */
+type PlaceWire = Wire & { call: (method: string, ...args: unknown[]) => void };
+
+function placePicker(root: HTMLElement, wire: PlaceWire): void {
+    const box = root.querySelector<HTMLElement>('[data-map]');
+
+    if (!box || box.dataset.ready) {
+        return;
+    }
+
+    box.dataset.ready = '1';
+    const config = JSON.parse(root.dataset.config ?? '{}') as Config;
+    const read = () => ({ lat: num(wire.get('form.lat')), lng: num(wire.get('form.lng')) });
+    const start = read();
+    const has = start.lat !== null && start.lng !== null;
+    const map = L.map(box, { scrollWheelZoom: false, attributionControl: false }).setView(
+        has ? [start.lat!, start.lng!] : [54.5, -2.5],
+        has ? 17 : 5,
+    );
+    L.control.attribution({ prefix: false }).addTo(map);
+    L.tileLayer(config.tiles, { maxZoom: 19, attribution: config.credit }).addTo(map);
+
+    let marker: L.Marker | null = null;
+    let shown = '';
+
+    const put = (lat: number, lng: number, zoom = false) => {
+        if (marker) {
+            marker.setLatLng([lat, lng]);
+        } else {
+            marker = L.marker([lat, lng], {
+                draggable: true,
+                title: 'The restaurant. Drag to move.',
+                icon: L.divIcon({ html: PIN, className: '', iconSize: [0, 0] }),
+            }).addTo(map);
+            marker.on('dragend', () => {
+                const at = marker!.getLatLng();
+                shown = `${at.lat.toFixed(6)},${at.lng.toFixed(6)}`;
+                wire.call('pinned', at.lat, at.lng);
+            });
+        }
+
+        if (zoom) {
+            map.setView([lat, lng], Math.max(map.getZoom(), 17));
+        }
+    };
+
+    map.on('click', (e: L.LeafletMouseEvent) => {
+        put(e.latlng.lat, e.latlng.lng);
+        shown = `${e.latlng.lat.toFixed(6)},${e.latlng.lng.toFixed(6)}`;
+        wire.call('pinned', e.latlng.lat, e.latlng.lng);
+    });
+
+    // "Find this address on the map" moves the pin from the server.
+    const sync = () => {
+        const { lat, lng } = read();
+
+        if (lat === null || lng === null) {
+            return;
+        }
+
+        const key = `${lat.toFixed(6)},${lng.toFixed(6)}`;
+
+        if (key !== shown) {
+            shown = key;
+            put(lat, lng, true);
+        }
+    };
+
+    sync();
+    window.setInterval(() => box.isConnected && sync(), 800);
+}
+
 declare global {
     interface Window {
         emberDeliveryMap?: typeof deliveryMap;
+        emberPlacePicker?: typeof placePicker;
     }
 }
 
 window.emberDeliveryMap = deliveryMap;
+window.emberPlacePicker = placePicker;
 window.dispatchEvent(new Event('ember-admin-map'));

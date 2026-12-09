@@ -3,6 +3,20 @@
         <div class="lo-col">
             <section aria-labelledby="rd-where" class="eh-card">
                 <h2 id="rd-where">Address</h2>
+                <div
+                    wire:ignore
+                    x-data
+                    x-init="window.emberPlacePicker ? window.emberPlacePicker($el, $wire) : window.addEventListener('ember-admin-map', () => window.emberPlacePicker($el, $wire), { once: true })"
+                    data-config="{{ json_encode(['tiles' => config('services.map_tiles.url'), 'credit' => config('services.map_tiles.credit'), 'sign' => \App\Support\Money::sign()]) }}"
+                >
+                    <div data-map role="application" aria-label="Map. Click where the restaurant is." style="height: 280px; border-radius: 16px; border: 1px solid #EADFCF; overflow: hidden; background: #EFE6D6;"></div>
+                    @vite('resources/js/admin-map.ts')
+                </div>
+                <div class="lo-line">
+                    <small class="lo-small" style="flex: 1;">Click the map or drag the flame to the restaurant’s door. We fill in the address from it for you to check.</small>
+                    <button type="button" wire:click="findOnMap" wire:loading.attr="disabled" wire:target="findOnMap" class="op-link" style="white-space: nowrap;">Find this address on the map</button>
+                </div>
+                @error('form.lat') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
                 <label class="lo-field">Street address
                     <input type="text" wire:model.live.debounce.400ms="form.address" maxlength="120" placeholder="12 High Street" class="cu-input" @error('form.address') aria-invalid="true" @enderror>
                     @error('form.address') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
@@ -11,7 +25,7 @@
                     <input type="text" wire:model.live.debounce.400ms="form.city_line" maxlength="120" placeholder="London SE1 7PB" class="cu-input" @error('form.city_line') aria-invalid="true" @enderror>
                     @error('form.city_line') <span role="alert" class="cu-error">{{ $message }}</span> @enderror
                 </label>
-                <small class="lo-small">Shown on the Contact page, in the footer, on receipts and in emails. To move the map pin too, use “Find from our address” in Hours &amp; delivery after saving.</small>
+                <small class="lo-small">Shown on the Contact page, in the footer, on receipts and in emails. The pin is the restaurant’s place on every map and for delivery distances.</small>
             </section>
 
             <section aria-labelledby="rd-reach" class="eh-card">

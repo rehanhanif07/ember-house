@@ -37,7 +37,7 @@ class Geocoder
             return null;
         }
 
-        return $this->remember('geocode:'.sha1(mb_strtolower($address).json_encode($near)), fn () => self::suggests()
+        return $this->remember('geocode:en:'.sha1(mb_strtolower($address).json_encode($near)), fn () => self::suggests()
             ? $this->geoapify('search', ['text' => $address, 'limit' => 1, ...$this->area($near)], fn (array $r) => isset($r[0]['lat']) ? ['lat' => (float) $r[0]['lat'], 'lng' => (float) $r[0]['lon']] : null)
             : $this->nominatim('/search', ['q' => $address, 'format' => 'jsonv2', 'limit' => 1, ...$this->viewbox($near)], function (Response $response) {
                 $first = $response->json('0');
@@ -54,7 +54,7 @@ class Geocoder
      */
     public function reverse(float $lat, float $lng): ?array
     {
-        return $this->remember('geocode-reverse:'.round($lat, 5).','.round($lng, 5), fn () => self::suggests()
+        return $this->remember('geocode-reverse:en:'.round($lat, 5).','.round($lng, 5), fn () => self::suggests()
             ? $this->geoapify('reverse', ['lat' => $lat, 'lon' => $lng], fn (array $r) => isset($r[0]) ? self::fromGeoapify($r[0]) : null)
             : $this->nominatim('/reverse', ['lat' => $lat, 'lon' => $lng, 'format' => 'jsonv2', 'zoom' => 18, 'addressdetails' => 1], function (Response $response) {
                 $a = $response->json('address');
@@ -82,7 +82,7 @@ class Geocoder
             return [];
         }
 
-        return $this->remember('geocode-suggest:'.sha1(mb_strtolower($text).json_encode($near)), fn () => $this->geoapify(
+        return $this->remember('geocode-suggest:en:'.sha1(mb_strtolower($text).json_encode($near)), fn () => $this->geoapify(
             'autocomplete',
             ['text' => $text, 'limit' => 5, ...$this->area($near)],
             fn (array $results) => collect($results)
@@ -138,7 +138,7 @@ class Geocoder
     private function geoapify(string $endpoint, array $query, callable $read): mixed
     {
         try {
-            $response = Http::timeout(4)->get(self::GEOAPIFY.'/'.$endpoint, [...$query, 'format' => 'json', 'apiKey' => config('services.geoapify.key')]);
+            $response = Http::timeout(4)->get(self::GEOAPIFY.'/'.$endpoint, [...$query, 'format' => 'json', 'lang' => 'en', 'apiKey' => config('services.geoapify.key')]);
 
             return $response->successful() ? $read((array) $response->json('results', [])) : false;
         } catch (Throwable $e) {
@@ -160,6 +160,9 @@ class Geocoder
         if ($country = config('ember.country')) {
             $query['countrycodes'] = strtolower($country);
         }
+
+        // English names, not the local script.
+        $query['accept-language'] = 'en';
 
         $answer = false;
         $lookup = function () use ($path, $query, $read, &$answer) {
