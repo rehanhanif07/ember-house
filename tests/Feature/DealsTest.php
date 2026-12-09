@@ -15,6 +15,7 @@ use App\Models\Order;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -125,6 +126,33 @@ class DealsTest extends TestCase
         $this->get('/account')->assertInertia(fn ($page) => $page->has('liveOrder'));
         Order::query()->sole()->moveTo(OrderStatus::Completed);
         $this->get('/account')->assertInertia(fn ($page) => $page->where('pastOrders.0.reorder.0.choiceIds', $choices));
+    }
+
+    public function test_the_account_page_checks_every_past_order_in_the_same_few_queries(): void
+    {
+        $deal = $this->deal();
+        $choices = $this->pick($deal, $this->cola, $this->lassi);
+        $place = function () use ($deal, $choices) {
+            $this->post('/checkout', ['lines' => [['dishId' => $deal->id, 'choiceIds' => $choices, 'qty' => 1, 'note' => null]], 'fulfilment' => 'pickup', 'phone' => '5550102030', 'payment_method' => 'cash'])->assertSessionHasNoErrors();
+            Order::query()->latest('id')->first()->moveTo(OrderStatus::Completed);
+        };
+        $queries = function () {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get('/account')->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        $place();
+        $one = $queries();
+        $place();
+        $place();
+
+        // "Order again" loads the dishes once for all past orders, not once per order.
+        $this->assertSame($one, $queries());
+        $this->get('/account')->assertInertia(fn ($page) => $page->has('pastOrders', 3)->where('pastOrders.2.reorder.0.choiceIds', $choices));
     }
 
     public function test_it_cannot_be_ordered_when_something_inside_is_gone(): void

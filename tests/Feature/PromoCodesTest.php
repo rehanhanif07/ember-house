@@ -53,6 +53,18 @@ class PromoCodesTest extends TestCase
         ]);
     }
 
+    public function test_the_list_counts_uses_like_the_code_does(): void
+    {
+        $promo = PromoCode::factory()->create(['code' => 'EMBER10']);
+        $this->order(['promo_code_id' => $promo->id]);
+        $this->order(['promo_code_id' => $promo->id]);
+        $this->order(['promo_code_id' => $promo->id, 'status' => OrderStatus::Cancelled]);
+
+        // One query for the whole list: same answer as counting one code.
+        $this->assertSame(2, PromoCode::query()->withUses()->findOrFail($promo->id)->uses());
+        $this->assertSame(2, $promo->fresh()->uses());
+    }
+
     /** @param array<string, mixed> $overrides */
     private function quote(string $code, array $overrides = [])
     {

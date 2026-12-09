@@ -19,15 +19,12 @@ class CartPricer
 {
     /**
      * @param  array<int, array{dishId: int, choiceIds?: array<int, int>, qty: int, note?: string|null}>  $lines
+     * @param  Collection<int, Dish>|null  $dishes  From dishes(), when pricing many carts at once (the Account page).
      * @return array{items: array<int, array<string, mixed>>, errors: array<string, string>, subtotal: float, count: int}
      */
-    public function price(array $lines, CarbonInterface $at): array
+    public function price(array $lines, CarbonInterface $at, ?Collection $dishes = null): array
     {
-        $dishes = Dish::query()
-            ->whereKey(collect($lines)->pluck('dishId')->unique()->all())
-            ->with(['category', 'optionGroups.choices.dish.category', 'dealItems.dish.category'])
-            ->get()
-            ->keyBy('id');
+        $dishes ??= $this->dishes(collect($lines)->pluck('dishId')->all());
 
         $items = [];
         $errors = [];
@@ -144,5 +141,20 @@ class CartPricer
         }
 
         return null;
+    }
+
+    /**
+     * The dishes for these ids, with everything pricing reads: about 8 queries however many there are.
+     *
+     * @param  array<int, int>  $ids
+     * @return Collection<int, Dish>
+     */
+    public function dishes(array $ids): Collection
+    {
+        return Dish::query()
+            ->whereKey(array_values(array_unique($ids)))
+            ->with(['category', 'optionGroups.choices.dish.category', 'dealItems.dish.category'])
+            ->get()
+            ->keyBy('id');
     }
 }

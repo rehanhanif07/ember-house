@@ -160,7 +160,7 @@ class PromoCodes extends Page
         $code = strtoupper(trim((string) ($this->form['code'] ?? ''))) ?: 'YOURCODE';
 
         return [
-            'codes' => PromoCode::query()->latest('id')->get()->map(function (PromoCode $p) use ($tz) {
+            'codes' => PromoCode::query()->withUses()->latest('id')->get()->map(function (PromoCode $p) use ($tz) {
                 $used = $p->uses();
                 $status = match (true) {
                     $p->max_uses !== null && $used >= $p->max_uses => ['Used up', 'warn'],

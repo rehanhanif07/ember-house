@@ -8,6 +8,7 @@ use App\Support\Money;
 use Carbon\CarbonInterface;
 use Database\Factories\PromoCodeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -69,10 +70,26 @@ class PromoCode extends Model
     /** Placed orders that count as a use (cancelled and unpaid card orders don't). */
     public function uses(?User $user = null): int
     {
+        // Counted with the list (withUses), so a page of codes isn't one query per code.
+        if (! $user && $this->uses_count !== null) {
+            return (int) $this->uses_count;
+        }
+
         return $this->orders()
             ->whereNotIn('status', [OrderStatus::Cancelled->value, OrderStatus::AwaitingPayment->value])
             ->when($user, fn ($query) => $query->where('user_id', $user->id))
             ->count();
+    }
+
+    /**
+     * Adds uses_count, the same count as uses(), in the same query.
+     *
+     * @param  Builder<PromoCode>  $query
+     */
+    public function scopeWithUses(Builder $query): void
+    {
+        $query->withCount(['orders as uses_count' => fn (Builder $orders) => $orders
+            ->whereNotIn('status', [OrderStatus::Cancelled->value, OrderStatus::AwaitingPayment->value])]);
     }
 
     /** Why this code can't be used right now, or null when it can. */

@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Operations\Operations;
 use App\Payments\SavedCards;
 use App\Support\Payments;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -57,6 +58,9 @@ class AccountController extends Controller
 
         $isLive = fn (Order $o) => in_array($o->status, [OrderStatus::Received, OrderStatus::Preparing, OrderStatus::Ready, OrderStatus::OutForDelivery], true);
         $isUpcoming = fn (Order $o) => $o->scheduled_for?->isFuture() && $o->status === OrderStatus::Received;
+        $past = $orders->reject($isUpcoming)->take(self::PAST_ORDERS)->values();
+        // Every dish in those orders, loaded once for all the "Order again" checks (not once per order).
+        $reorderDishes = $pricer->dishes($past->flatMap->items->pluck('dish_id')->filter()->all());
 
         $reservations = $user->reservations()->orderBy('starts_at')->get();
 
@@ -75,9 +79,9 @@ class AccountController extends Controller
             'club' => $club->card($user),
             'liveOrder' => ($live = $orders->first(fn (Order $o) => $isLive($o) && ! $isUpcoming($o))) ? $this->order($live, $tz) : null,
             'upcomingOrders' => $orders->filter($isUpcoming)->sortBy('scheduled_for')->values()->map(fn (Order $o) => $this->order($o, $tz)),
-            'pastOrders' => $orders->reject($isUpcoming)->take(self::PAST_ORDERS)->values()->map(fn (Order $o) => [
+            'pastOrders' => $past->map(fn (Order $o) => [
                 ...$this->order($o, $tz),
-                'reorder' => $this->reorderLines($o, $pricer),
+                'reorder' => $this->reorderLines($o, $pricer, $reorderDishes),
             ]),
             'orderCount' => $user->orders()->where('status', '!=', OrderStatus::AwaitingPayment->value)->count(),
             'bookings' => [
@@ -151,9 +155,10 @@ class AccountController extends Controller
      * Cart lines to order this again at today's prices, or null when something
      * in it can't be ordered right now (sold out, off the menu, options changed).
      *
+     * @param  Collection<int, \App\Models\Dish>  $dishes  from CartPricer::dishes()
      * @return array<int, array<string, mixed>>|null
      */
-    private function reorderLines(Order $order, CartPricer $pricer): ?array
+    private function reorderLines(Order $order, CartPricer $pricer, Collection $dishes): ?array
     {
         $lines = $order->items
             ->filter(fn (OrderItem $i) => $i->dish_id !== null)
@@ -168,7 +173,7 @@ class AccountController extends Controller
             return null;
         }
 
-        $priced = $pricer->price($lines, OrderTiming::asap()->menuMoment);
+        $priced = $pricer->price($lines, OrderTiming::asap()->menuMoment, $dishes);
 
         if ($priced['errors'] !== []) {
             return null;

@@ -233,7 +233,7 @@ class Deals extends Page
         $builder = app(DealBuilder::class);
 
         return [
-            'deals' => $builder->deals()->with(['dealItems.dish', 'dealItems.category'])->orderBy('position')->orderBy('id')->get()->map(fn (Dish $d) => $this->card($d)),
+            'deals' => $builder->deals()->with(['dealItems.dish.category', 'dealItems.category'])->orderBy('position')->orderBy('id')->get()->map(fn (Dish $d) => $this->card($d)),
             'editor' => $this->editing === null ? null : $this->editor($builder),
         ];
     }
