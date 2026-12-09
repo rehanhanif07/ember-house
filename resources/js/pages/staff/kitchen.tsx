@@ -1,8 +1,10 @@
+import { Printer } from 'lucide-react';
 import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveReload } from '@/hooks/use-live-reload';
 import { StaffShell } from '@/components/staff/staff-shell';
 import type { StaffToday } from '@/components/staff/staff-shell';
+import { printOrder } from '@/lib/print';
 import { cn } from '@/lib/utils';
 import { bump, start } from '@/routes/staff/kitchen';
 
@@ -131,6 +133,22 @@ export default function Kitchen({
                                             <span className="text-[13px] font-medium">
                                                 {t.type} · {t.customer}
                                             </span>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    printOrder(
+                                                        t.number,
+                                                        'ticket',
+                                                    )
+                                                }
+                                                className="mt-1 flex h-7 cursor-pointer items-center gap-1 self-start rounded-full bg-white/15 px-2.5 text-xs font-bold"
+                                            >
+                                                <Printer
+                                                    className="size-3.5"
+                                                    aria-hidden="true"
+                                                />
+                                                Print ticket
+                                            </button>
                                         </span>
                                         <span
                                             className="font-display text-[26px] font-semibold tabular-nums"

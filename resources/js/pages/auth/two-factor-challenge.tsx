@@ -1,9 +1,8 @@
 import { Form, Head, setLayoutProps } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { useMemo, useState } from 'react';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Smartphone } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Field, SubmitButton, fieldClass } from '@/components/auth/auth-fields';
 import {
     InputOTP,
     InputOTPGroup,
@@ -12,122 +11,139 @@ import {
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import { store } from '@/routes/two-factor/login';
 
+/** After the password, for people who turned on two-factor sign-in: the code from their phone. */
 export default function TwoFactorChallenge() {
-    const [showRecoveryInput, setShowRecoveryInput] = useState<boolean>(false);
-    const [code, setCode] = useState<string>('');
+    const [recovery, setRecovery] = useState(false);
+    const [code, setCode] = useState('');
+    const codeBox = useRef<HTMLDivElement>(null);
 
-    const authConfigContent = useMemo<{
-        title: string;
-        description: string;
-        toggleText: string;
-    }>(() => {
-        if (showRecoveryInput) {
-            return {
-                title: 'Recovery code',
-                description:
-                    'Please confirm access to your account by entering one of your emergency recovery codes.',
-                toggleText: 'login using an authentication code',
-            };
-        }
-
-        return {
-            title: 'Authentication code',
-            description:
-                'Enter the authentication code provided by your authenticator application.',
-            toggleText: 'login using a recovery code',
-        };
-    }, [showRecoveryInput]);
-
-    setLayoutProps({
-        title: authConfigContent.title,
-        description: authConfigContent.description,
-    });
-
-    const toggleRecoveryMode = (clearErrors: () => void): void => {
-        setShowRecoveryInput(!showRecoveryInput);
-        clearErrors();
-        setCode('');
-    };
+    setLayoutProps(
+        recovery
+            ? {
+                  title: 'Use a recovery code',
+                  description:
+                      'Lost your phone? Type one of the recovery codes you saved when you turned on two-factor sign-in. Each code works once.',
+              }
+            : {
+                  title: 'Enter your code',
+                  description:
+                      'Open the authenticator app on your phone and type the 6-digit code for Ember House.',
+              },
+    );
 
     return (
         <>
-            <Head title="Two-factor authentication" />
+            <Head title="Two-factor sign-in" />
 
-            <div className="space-y-6">
-                <Form
-                    {...store.form()}
-                    className="space-y-4"
-                    resetOnError
-                    resetOnSuccess={!showRecoveryInput}
-                >
-                    {({ errors, processing, clearErrors }) => (
-                        <>
-                            {showRecoveryInput ? (
-                                <>
-                                    <Input
-                                        name="recovery_code"
-                                        type="text"
-                                        placeholder="Enter recovery code"
-                                        autoFocus={showRecoveryInput}
-                                        required
-                                    />
-                                    <InputError
-                                        message={errors.recovery_code}
-                                    />
-                                </>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center space-y-3 text-center">
-                                    <div className="flex w-full items-center justify-center">
-                                        <InputOTP
-                                            name="code"
-                                            maxLength={OTP_MAX_LENGTH}
-                                            value={code}
-                                            onChange={(value) => setCode(value)}
-                                            disabled={processing}
-                                            pattern={REGEXP_ONLY_DIGITS}
-                                            autoFocus
-                                        >
-                                            <InputOTPGroup>
-                                                {Array.from(
-                                                    { length: OTP_MAX_LENGTH },
-                                                    (_, index) => (
-                                                        <InputOTPSlot
-                                                            key={index}
-                                                            index={index}
-                                                        />
-                                                    ),
-                                                )}
-                                            </InputOTPGroup>
-                                        </InputOTP>
-                                    </div>
-                                    <InputError message={errors.code} />
-                                </div>
-                            )}
-
-                            <Button
-                                type="submit"
-                                className="w-full"
-                                disabled={processing}
+            <Form
+                {...store.form()}
+                resetOnError
+                resetOnSuccess={!recovery}
+                className="flex flex-col gap-4"
+            >
+                {({ errors, processing, clearErrors }) => (
+                    <>
+                        {recovery ? (
+                            <Field
+                                label="Recovery code"
+                                htmlFor="recovery_code"
+                                error={errors.recovery_code}
                             >
-                                Continue
-                            </Button>
-
-                            <div className="text-center text-sm text-muted-foreground">
-                                <span>or you can </span>
-                                <button
-                                    type="button"
-                                    className="cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                                    onClick={() =>
-                                        toggleRecoveryMode(clearErrors)
-                                    }
+                                <input
+                                    id="recovery_code"
+                                    name="recovery_code"
+                                    type="text"
+                                    required
+                                    autoFocus
+                                    autoComplete="one-time-code"
+                                    spellCheck={false}
+                                    placeholder="abcd1234-efgh5678"
+                                    aria-invalid={!!errors.recovery_code}
+                                    className={`${fieldClass(!!errors.recovery_code)} font-mono tracking-wide`}
+                                />
+                            </Field>
+                        ) : (
+                            <div
+                                ref={codeBox}
+                                className="flex flex-col items-center gap-3 rounded-[20px] border border-ember-line bg-white px-4 py-5"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className="flex size-11 items-center justify-center rounded-2xl bg-[#FBE3D6] text-ember-link"
                                 >
-                                    {authConfigContent.toggleText}
-                                </button>
+                                    <Smartphone className="size-5" />
+                                </span>
+                                <InputOTP
+                                    name="code"
+                                    maxLength={OTP_MAX_LENGTH}
+                                    value={code}
+                                    onChange={setCode}
+                                    // The 6th digit signs in straight away; the button stays for slow connections.
+                                    onComplete={() =>
+                                        window.setTimeout(() =>
+                                            codeBox.current
+                                                ?.closest('form')
+                                                ?.requestSubmit(),
+                                        )
+                                    }
+                                    disabled={processing}
+                                    pattern={REGEXP_ONLY_DIGITS}
+                                    autoFocus
+                                    aria-label="6-digit code"
+                                    aria-invalid={!!errors.code}
+                                >
+                                    <InputOTPGroup className="gap-2">
+                                        {Array.from(
+                                            { length: OTP_MAX_LENGTH },
+                                            (_, index) => (
+                                                <InputOTPSlot
+                                                    key={index}
+                                                    index={index}
+                                                    className={`size-12 rounded-[14px] border-[1.5px] bg-white font-display text-[22px] font-semibold text-ember-charcoal shadow-none ring-ember-flame first:rounded-[14px] last:rounded-[14px] ${errors.code ? 'border-ember-danger' : 'border-[#D9CCB9]'} ring-offset-0 data-[active=true]:ring-2`}
+                                                />
+                                            ),
+                                        )}
+                                    </InputOTPGroup>
+                                </InputOTP>
+                                {errors.code && (
+                                    <span
+                                        role="alert"
+                                        className="text-[13px] text-ember-danger"
+                                    >
+                                        {errors.code}
+                                    </span>
+                                )}
                             </div>
-                        </>
-                    )}
-                </Form>
-            </div>
+                        )}
+
+                        <SubmitButton
+                            processing={processing}
+                            processingLabel="Checking…"
+                        >
+                            Sign in
+                        </SubmitButton>
+
+                        <p className="text-center text-sm text-ember-text">
+                            {recovery
+                                ? 'Have your phone?'
+                                : 'Can’t use your phone?'}{' '}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setRecovery(!recovery);
+                                    setCode('');
+                                    clearErrors();
+                                }}
+                                className="cursor-pointer font-bold text-ember-link"
+                            >
+                                {recovery
+                                    ? 'Enter the 6-digit code'
+                                    : 'Use a recovery code'}
+                            </button>
+                        </p>
+                    </>
+                )}
+            </Form>
         </>
     );
 }

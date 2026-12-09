@@ -16,6 +16,7 @@ use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\Staff\AvailabilityController;
 use App\Http\Controllers\Staff\KitchenController;
 use App\Http\Controllers\Staff\OrdersBoardController;
+use App\Http\Controllers\Staff\PrintOrderController;
 use App\Http\Controllers\Staff\TodayController;
 use App\Http\Controllers\TeamInviteController;
 use App\Support\Policies;
@@ -75,15 +76,15 @@ Route::middleware('auth')->group(function () {
     Route::get('reservations/{reservation}/card/done', [ReservationController::class, 'cardReturn'])->name('reservations.card-return');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
-});
+Route::middleware(['auth', 'verified'])->group(function () {});
 
 // Staff screens. Kitchen access: Owner, Manager, Staff and Kitchen roles.
 Route::middleware(['auth', 'can:kitchen.view'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('kitchen', KitchenController::class)->name('kitchen');
     Route::post('kitchen/{order}/start', [KitchenController::class, 'start'])->name('kitchen.start');
     Route::post('kitchen/{order}/bump', [KitchenController::class, 'bump'])->name('kitchen.bump');
+    // Receipts need orders.manage too; the controller checks.
+    Route::get('orders/{order}/print/{kind}', PrintOrderController::class)->name('orders.print');
 });
 
 // Menu & slots. Everyone on the floor and in the kitchen can mark dishes sold out.

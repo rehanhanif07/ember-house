@@ -22,6 +22,10 @@ return [
     // reviewed App\Support\Policies and the chef has checked every dish's allergens.
     'policies_reviewed' => env('RESTAURANT_POLICIES_REVIEWED', false),
 
+    // Off until launch: no page shows on Google. When on, the public website can be
+    // listed; accounts, checkout, staff and admin never are.
+    'search_engines' => env('ALLOW_SEARCH_ENGINES', false),
+
     /*
     | Starting values for Admin → Hours & delivery. Once that page has been saved,
     | the database is used and changes here do nothing. Read them through

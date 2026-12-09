@@ -5,30 +5,24 @@ use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth'])->group(function () {
-    Route::redirect('settings', '/settings/profile');
+// Password, two-factor sign-in and deleting the account live in Account → Profile and settings.
 
-    Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+Route::middleware(['auth'])->group(function () {
+    // Old addresses from the starter kit, so bookmarks and old emails still land somewhere useful.
+    foreach (['dashboard', 'settings', 'settings/profile', 'settings/security', 'settings/appearance'] as $old) {
+        Route::get($old, fn () => redirect('/account?tab=profile'));
+    }
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::delete('account/delete', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    Route::get('settings/security', [SecurityController::class, 'edit'])
-        ->middleware(RequirePassword::class)
-        ->name('security.edit');
-
-    Route::put('settings/password', [SecurityController::class, 'update'])
+    Route::put('account/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1,password')
         ->name('user-password.update');
 
-    Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+    // Two-factor changes need the password typed again; this asks for it, then goes back.
+    Route::get('account/security', [SecurityController::class, 'unlock'])
+        ->middleware(RequirePassword::class)
+        ->name('account.security');
 });
-
-Route::get('.well-known/passkey-endpoints', function () {
-    return response()->json([
-        'enroll' => route('security.edit'),
-        'manage' => route('security.edit'),
-    ]);
-})->name('well-known.passkeys');

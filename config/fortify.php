@@ -169,9 +169,7 @@ return [
             'confirmPassword' => true,
             // 'window' => 0
         ]),
-        Features::passkeys([
-            'confirmPassword' => true,
-        ]),
+        // Passkeys are off: customers and staff sign in with email and password.
     ],
 
 ];

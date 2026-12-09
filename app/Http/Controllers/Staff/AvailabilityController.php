@@ -144,6 +144,14 @@ class AvailabilityController extends Controller
     private function riders(): array
     {
         $out = $this->ordersOut();
+        // Deliveries finished today, for the line under each rider.
+        $done = Order::query()
+            ->where('status', OrderStatus::Completed->value)
+            ->whereNotNull('rider_id')
+            ->where('completed_at', '>=', now(config('ember.timezone'))->startOfDay()->utc())
+            ->selectRaw('rider_id, count(*) as total')
+            ->groupBy('rider_id')
+            ->pluck('total', 'rider_id');
 
         return User::role('rider')->where('rider_paused', false)->orderBy('name')->get()->map(fn (User $r) => [
             'id' => $r->id,
@@ -151,6 +159,7 @@ class AvailabilityController extends Controller
             'phone' => $r->phone,
             'onShift' => $r->on_shift,
             'out' => $out->get($r->id),
+            'today' => (int) $done->get($r->id, 0),
         ])->all();
     }
 

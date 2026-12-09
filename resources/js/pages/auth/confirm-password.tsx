@@ -1,58 +1,46 @@
 import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { store } from '@/routes/password/confirm';
 import {
-    index as confirmOptions,
-    store as confirmStore,
-} from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
-import PasskeyVerify from '@/components/passkey-verify';
+    Field,
+    PasswordField,
+    SubmitButton,
+} from '@/components/auth/auth-fields';
+import { store } from '@/routes/password/confirm';
 
 export default function ConfirmPassword() {
     return (
         <>
-            <Head title="Confirm password" />
+            <Head title="Confirm it’s you" />
 
-            <PasskeyVerify
-                routes={{
-                    options: confirmOptions(),
-                    submit: confirmStore(),
-                }}
-                label="Confirm with passkey"
-                loadingLabel="Confirming..."
-                separator="Or confirm with password"
-            />
-
-            <Form {...store.form()} resetOnSuccess={['password']}>
+            <Form
+                {...store.form()}
+                resetOnSuccess={['password']}
+                className="flex flex-col gap-4"
+            >
                 {({ processing, errors }) => (
-                    <div className="space-y-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
-                            <PasswordInput
+                    <>
+                        <Field
+                            label="Password"
+                            htmlFor="password"
+                            error={errors.password}
+                        >
+                            <PasswordField
                                 id="password"
                                 name="password"
-                                placeholder="Password"
-                                autoComplete="current-password"
+                                required
                                 autoFocus
+                                autoComplete="current-password"
+                                placeholder="Your password"
+                                invalid={!!errors.password}
                             />
+                        </Field>
 
-                            <InputError message={errors.password} />
-                        </div>
-
-                        <div className="flex items-center">
-                            <Button
-                                className="w-full"
-                                disabled={processing}
-                                data-test="confirm-password-button"
-                            >
-                                {processing && <Spinner />}
-                                Confirm password
-                            </Button>
-                        </div>
-                    </div>
+                        <SubmitButton
+                            processing={processing}
+                            processingLabel="Checking…"
+                        >
+                            Confirm
+                        </SubmitButton>
+                    </>
                 )}
             </Form>
         </>
@@ -60,7 +48,7 @@ export default function ConfirmPassword() {
 }
 
 ConfirmPassword.layout = {
-    title: 'Confirm password',
+    title: 'Confirm it’s you',
     description:
-        'This is a secure area of the application. Please confirm your password before continuing.',
+        'You’re about to change something important, so please enter your password again.',
 };

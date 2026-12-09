@@ -18,9 +18,8 @@ import {
     slotsFor,
 } from '@/lib/menu';
 import { cn } from '@/lib/utils';
-import { menu, policies } from '@/routes';
+import { menu, policies, account } from '@/routes';
 import { quote as quoteRoute, store as storeRoute } from '@/routes/checkout';
-import { edit as editProfile } from '@/routes/profile';
 
 type SavedAddress = {
     id: number;
@@ -428,7 +427,9 @@ export default function CheckoutPage({
                                     </span>
                                 </span>
                                 <Link
-                                    href={editProfile()}
+                                    href={account.url({
+                                        query: { tab: 'profile' },
+                                    })}
                                     className="shrink-0 text-sm font-bold text-ember-link"
                                 >
                                     Edit

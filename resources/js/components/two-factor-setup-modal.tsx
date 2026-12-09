@@ -179,6 +179,14 @@ function TwoFactorVerificationStep({
                                 name="code"
                                 maxLength={OTP_MAX_LENGTH}
                                 onChange={setCode}
+                                // The 6th digit confirms straight away; the button stays as a fallback.
+                                onComplete={() =>
+                                    window.setTimeout(() =>
+                                        pinInputContainerRef.current
+                                            ?.closest('form')
+                                            ?.requestSubmit(),
+                                    )
+                                }
                                 disabled={processing}
                                 pattern={REGEXP_ONLY_DIGITS}
                                 autoFocus

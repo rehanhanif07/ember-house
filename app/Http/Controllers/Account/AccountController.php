@@ -7,6 +7,7 @@ use App\Checkout\OrderTiming;
 use App\Enums\OrderStatus;
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use App\Loyalty\EmberClub;
 use App\Models\Address;
 use App\Models\Dish;
@@ -16,9 +17,10 @@ use App\Models\Reservation;
 use App\Models\User;
 use App\Payments\SavedCards;
 use App\Support\Payments;
-use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Features;
 
 class AccountController extends Controller
 {
@@ -26,13 +28,19 @@ class AccountController extends Controller
 
     public const TABS = ['overview', 'orders', 'bookings', 'favorites', 'addresses', 'payments', 'profile'];
 
-    public function __invoke(Request $request, CartPricer $pricer, EmberClub $club, SavedCards $cards): Response
+    public function __invoke(TwoFactorAuthenticationRequest $request, CartPricer $pricer, EmberClub $club, SavedCards $cards): Response
     {
         /** @var User $user */
         $user = $request->user();
         $tz = config('ember.timezone');
         $tab = in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : 'overview';
         $cardsOn = Payments::cardEnabled();
+        $twoFactor = Features::canManageTwoFactorAuthentication();
+
+        // A setup that was started but never confirmed is cleared, as Fortify expects.
+        if ($twoFactor && $tab === 'profile') {
+            $request->ensureStateIsValid();
+        }
 
         if ($tab === 'payments' && ! $cardsOn) {
             $tab = 'overview';
@@ -93,6 +101,15 @@ class AccountController extends Controller
             ]),
             'freeCancelHours' => (int) config('ember.ordering.free_cancel_hours'),
             'cardsEnabled' => $cardsOn,
+            'security' => [
+                'passwordRules' => Password::defaults()->toPasswordRulesString(),
+                'passwordSaved' => $request->session()->get('status') === 'password-updated',
+                'twoFactor' => $twoFactor,
+                'twoFactorEnabled' => $twoFactor && $user->hasEnabledTwoFactorAuthentication(),
+                'requiresConfirmation' => $twoFactor && Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm'),
+                // Two-factor changes need the password typed in the last few hours.
+                'unlocked' => time() - (int) $request->session()->get('auth.password_confirmed_at', 0) < (int) config('auth.password_timeout', 10800),
+            ],
             // From our own copy, so the overview doesn't wait for Stripe.
             'defaultCard' => $cardsOn && $user->pm_type ? SavedCards::brand($user->pm_type).' •••• '.$user->pm_last_four : null,
             // Asked from Stripe only on the Payment methods tab.

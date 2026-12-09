@@ -131,7 +131,7 @@ export function StaffShell({
                     {nav.map((item) => {
                         const on = item.key === current;
                         const className = cn(
-                            'relative flex min-h-[72px] w-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl text-xs font-bold',
+                            'relative flex min-h-[72px] w-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-2 text-center text-xs leading-tight font-bold',
                             on
                                 ? 'bg-ember-flame text-ember-charcoal'
                                 : 'text-[#CFC4B4] hover:bg-[#2B2622] hover:text-ember-cream',

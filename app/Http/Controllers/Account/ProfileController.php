@@ -15,6 +15,8 @@ class ProfileController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
+        // "Ayesha@Email.com" is the same address: stored in lowercase so signing in always works.
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
 
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:80'],

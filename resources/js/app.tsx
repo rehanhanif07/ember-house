@@ -4,11 +4,9 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { CartProvider } from '@/lib/cart';
 import { setCurrencySign } from '@/lib/menu';
-import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import CheckoutLayout from '@/layouts/checkout-layout';
 import SiteLayout from '@/layouts/site-layout';
-import SettingsLayout from '@/layouts/settings/layout';
 import { configureEcho } from '@laravel/echo-react';
 
 // "localhost" in .env means this computer. A tablet has to ask the computer it opened the site from.
@@ -46,10 +44,8 @@ void createInertiaApp({
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
-            case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
             default:
-                return AppLayout;
+                return SiteLayout;
         }
     },
     strictMode: true,

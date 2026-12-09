@@ -1,11 +1,13 @@
 import { router, usePage } from '@inertiajs/react';
-import { Phone } from 'lucide-react';
+import { Phone, Printer } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useLiveReload } from '@/hooks/use-live-reload';
 import { StaffShell } from '@/components/staff/staff-shell';
 import type { StaffToday } from '@/components/staff/staff-shell';
 import { money } from '@/lib/menu';
+import { autoPrint, printOrder, setAutoPrint } from '@/lib/print';
+import type { PrintKind } from '@/lib/print';
 import { cn } from '@/lib/utils';
 import {
     accept,
@@ -89,14 +91,19 @@ export default function OrdersBoard({
         url: string,
         number: string,
         data: Record<string, string | number> = {},
+        onSuccess?: () => void,
     ) => {
         setBusy(number);
         router.post(url, data, {
             preserveScroll: true,
             preserveState: true,
+            onSuccess,
             onFinish: () => setBusy(null),
         });
     };
+    const [printOn, setPrintOn] = useState<PrintKind | 'off'>('off');
+
+    useEffect(() => setPrintOn(autoPrint()), []);
 
     return (
         <>
@@ -115,6 +122,25 @@ export default function OrdersBoard({
                     aria-label="Riders"
                     className="flex shrink-0 flex-wrap items-center gap-2.5 px-[18px] pt-3.5"
                 >
+                    <label className="order-last ml-auto flex items-center gap-2 text-[13px] font-bold">
+                        Print on accept
+                        <select
+                            value={printOn}
+                            onChange={(e) => {
+                                const kind = e.target.value as
+                                    | PrintKind
+                                    | 'off';
+                                setPrintOn(kind);
+                                setAutoPrint(kind);
+                            }}
+                            className="h-9 rounded-full border-[1.5px] border-[#DCCFBD] bg-white px-3 text-[13px]"
+                        >
+                            <option value="off">Off</option>
+                            <option value="ticket">Kitchen ticket</option>
+                            <option value="receipt">Receipt</option>
+                            <option value="both">Both</option>
+                        </select>
+                    </label>
                     <span className="text-sm font-bold">Riders</span>
                     {riders.length === 0 ? (
                         <span className="text-sm text-ember-text">
@@ -188,6 +214,12 @@ export default function OrdersBoard({
                                                     accept.url(card.number),
                                                     card.number,
                                                     { prep_minutes: m },
+                                                    () =>
+                                                        printOn !== 'off' &&
+                                                        printOrder(
+                                                            card.number,
+                                                            printOn,
+                                                        ),
                                                 )
                                             }
                                             onReject={(reason) =>
@@ -589,7 +621,10 @@ function OrderCard({
                         {delivery ? 'Delivery' : 'Pickup'}
                     </span>
                 </div>
-                {timer}
+                <span className="flex flex-col items-end gap-1.5">
+                    {timer}
+                    <PrintMenu number={card.number} />
+                </span>
             </div>
             <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">{card.customer}</span>
@@ -656,6 +691,54 @@ function Timer({
             )}
         >
             {children}
+        </span>
+    );
+}
+
+/** Small "Print" that offers the receipt, the kitchen ticket or both. */
+function PrintMenu({ number }: { number: string }) {
+    const [open, setOpen] = useState(false);
+    const pick = (kind: PrintKind) => {
+        setOpen(false);
+        printOrder(number, kind);
+    };
+
+    return (
+        <span className="relative">
+            <button
+                type="button"
+                aria-expanded={open}
+                aria-label={`Print ${number}`}
+                onClick={() => setOpen(!open)}
+                className="flex h-7 cursor-pointer items-center gap-1 rounded-full border border-[#DCCFBD] px-2.5 text-xs font-bold"
+            >
+                <Printer className="size-3.5" aria-hidden="true" />
+                Print
+            </button>
+            {open && (
+                <span
+                    role="menu"
+                    className="absolute top-8 right-0 z-10 flex w-40 flex-col rounded-xl border border-ember-line bg-white p-1 shadow-lg"
+                >
+                    {(
+                        [
+                            ['receipt', 'Receipt'],
+                            ['ticket', 'Kitchen ticket'],
+                            ['both', 'Both'],
+                        ] as const
+                    ).map(([kind, label]) => (
+                        <button
+                            key={kind}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => pick(kind)}
+                            className="min-h-9 cursor-pointer rounded-lg px-3 text-left text-[13px] font-bold hover:bg-ember-cream"
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </span>
+            )}
         </span>
     );
 }

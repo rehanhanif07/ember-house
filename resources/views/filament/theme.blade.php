@@ -320,6 +320,10 @@
     .or-warn { background: #FBEBD0; color: #7A4B06; }
     .or-bad { background: #FBE3D6; color: #7A1F15; }
     .or-problem { padding: 10px 12px; border-radius: 10px; background: #FBE3D6; color: #7A1F15; font-size: 14px; overflow-wrap: anywhere; }
+    .or-prints { display: flex; flex-wrap: wrap; gap: 8px; }
+    .or-print { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #DCCFBD; background: #FFFFFF; color: #1C1A17; font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; }
+    .or-print:hover { border-color: #1C1A17; }
+    .or-print:focus-visible { outline: 3px solid #E85D2A; outline-offset: 2px; }
     .or-sum { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 14px; color: #5C5348; }
     .or-total { font-size: 16px; font-weight: 700; color: #1C1A17; }
     .cu-btn:disabled { opacity: 0.55; cursor: not-allowed; }

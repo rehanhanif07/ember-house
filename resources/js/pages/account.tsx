@@ -4,6 +4,7 @@ import {
     CreditCard,
     Heart,
     House,
+    LogOut,
     MapPin,
     ShoppingBag,
     UserRound,
@@ -16,6 +17,11 @@ import type {
     ReactNode,
 } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import {
+    DeleteAccount,
+    SecuritySection,
+} from '@/components/account/security-section';
+import type { Security } from '@/components/account/security-section';
 import { BirthdayFields } from '@/components/birthday-fields';
 import type { BirthdayPart } from '@/components/birthday-fields';
 import { useInitials } from '@/hooks/use-initials';
@@ -37,12 +43,10 @@ import {
 import { update as updateProfile } from '@/routes/account/profile';
 import { destroy as unfavourite } from '@/routes/favourites';
 import { cancel as cancelOrder, show as showOrder } from '@/routes/orders';
-import { edit as editProfileSettings } from '@/routes/profile';
 import {
     create as bookTable,
     show as showBooking,
 } from '@/routes/reservations';
-import { edit as securitySettings } from '@/routes/security';
 
 type Tab =
     | 'overview'
@@ -132,6 +136,7 @@ type Props = {
     addresses: Address[];
     freeCancelHours: number;
     cardsEnabled: boolean;
+    security: Security;
     /** "Visa •••• 4242", or null with no saved card. */
     defaultCard: string | null;
     /** Only filled on the Payment methods tab; null when Stripe didn't answer. */
@@ -234,6 +239,22 @@ export default function Account(props: Props) {
                             {t.label}
                         </button>
                     ))}
+                    {/* Set apart: an action, not a page. */}
+                    <span
+                        aria-hidden="true"
+                        className="hidden lg:mx-2 lg:my-1.5 lg:block lg:border-t lg:border-[#F0E6D8]"
+                    />
+                    <Link
+                        href={logout()}
+                        as="button"
+                        className="flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 rounded-full border border-[#DCCFBD] bg-white px-4 text-left text-sm font-bold whitespace-nowrap text-[#8F3212] hover:bg-[#FBE3D6] lg:min-h-12 lg:w-full lg:gap-3 lg:rounded-[14px] lg:border-0 lg:text-[15px]"
+                    >
+                        <LogOut
+                            aria-hidden="true"
+                            className="size-[18px] shrink-0"
+                        />
+                        Sign out
+                    </Link>
                 </nav>
 
                 <div className="min-w-0 flex-1">
@@ -1167,7 +1188,7 @@ function Addresses({ addresses }: Props) {
 
 /* ---------- Profile ---------- */
 
-function Profile({ profile, club }: Props) {
+function Profile({ profile, club, security }: Props) {
     const page = usePage();
     const errors = page.props.errors as Record<string, string>;
     const [form, setForm] = useState({
@@ -1280,39 +1301,10 @@ function Profile({ profile, club }: Props) {
                 </div>
             </form>
 
-            <section
-                aria-label="Sign-in and security"
-                className="flex flex-col gap-3 rounded-[22px] border border-ember-line bg-white p-[22px]"
-            >
-                <span className="text-[17px] font-bold">
-                    Sign-in and security
-                </span>
-                <p className="text-sm text-ember-text">
-                    Change your password, set up two-factor sign-in or add a
-                    passkey.
-                </p>
-                <Link
-                    href={securitySettings()}
-                    className="self-start rounded-full border-[1.5px] border-ember-charcoal px-5 py-2.5 text-sm font-bold"
-                >
-                    Security settings
-                </Link>
-            </section>
+            <SecuritySection security={security} />
 
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <Link
-                    href={logout()}
-                    as="button"
-                    className="h-12 cursor-pointer rounded-full border-[1.5px] border-ember-charcoal px-[22px] font-bold"
-                >
-                    Sign out
-                </Link>
-                <Link
-                    href={editProfileSettings()}
-                    className="text-sm font-bold text-[#8F3212]"
-                >
-                    Delete my account
-                </Link>
+            <div className="flex flex-wrap items-center gap-2.5">
+                <DeleteAccount points={club?.points ?? null} />
             </div>
         </div>
     );

@@ -7,7 +7,6 @@ import {
     SubmitButton,
     fieldClass,
 } from '@/components/auth/auth-fields';
-import PasskeyVerify from '@/components/passkey-verify';
 import { login, register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
@@ -36,8 +35,6 @@ export default function Login({ status, canResetPassword }: Props) {
                     {status}
                 </p>
             )}
-
-            <PasskeyVerify separator="or with email" />
 
             <Form
                 {...store.form()}

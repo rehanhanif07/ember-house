@@ -15,6 +15,8 @@ type Rider = {
     phone: string | null;
     onShift: boolean;
     out: string | null;
+    /** Deliveries finished today. */
+    today: number;
 };
 type Slot = {
     minutes: number;
@@ -199,8 +201,8 @@ export default function Availability({
 
                             <Card
                                 title="Riders on shift"
-                                aside={`${riders.filter((r) => r.onShift).length} of ${riders.length} on`}
-                                hint="Switch riders on when they arrive. Only riders on shift appear when you assign a delivery."
+                                aside={`${riders.filter((r) => r.onShift).length} of ${riders.length} on shift`}
+                                hint="Switch riders on when they arrive. Only riders on shift appear when you assign a delivery. Add new riders in the admin under Team & roles."
                             >
                                 {riders.length === 0 && (
                                     <p className="text-sm text-ember-text">
@@ -218,15 +220,26 @@ export default function Availability({
                                                 {r.name}
                                             </strong>
                                             <span className="text-[13px] text-ember-caption">
-                                                {r.phone ??
-                                                    'No phone number saved'}
+                                                {[
+                                                    r.phone ??
+                                                        'No phone number saved',
+                                                    `${r.today} ${r.today === 1 ? 'delivery' : 'deliveries'} today`,
+                                                ].join(' · ')}
                                             </span>
                                         </span>
-                                        <State good={r.onShift && !r.out}>
+                                        <State
+                                            tone={
+                                                r.out
+                                                    ? 'busy'
+                                                    : r.onShift
+                                                      ? 'good'
+                                                      : 'off'
+                                            }
+                                        >
                                             {r.out
                                                 ? `On delivery ${r.out}`
                                                 : r.onShift
-                                                  ? 'Free'
+                                                  ? 'On shift'
                                                   : 'Off shift'}
                                         </State>
                                         <Switch
@@ -405,12 +418,27 @@ function Card({
     );
 }
 
-function State({ good, children }: { good: boolean; children: ReactNode }) {
+/** Green: fine. Brown: busy or sold out. Grey: switched off. */
+function State({
+    good,
+    tone,
+    children,
+}: {
+    good?: boolean;
+    tone?: 'good' | 'busy' | 'off';
+    children: ReactNode;
+}) {
+    const shade = tone ?? (good ? 'good' : 'busy');
+
     return (
         <span
             className={cn(
-                'text-[13px] font-bold',
-                good ? 'text-ember-success' : 'text-ember-danger',
+                'text-[13px] font-bold whitespace-nowrap',
+                {
+                    good: 'text-ember-success',
+                    busy: 'text-[#8F3212]',
+                    off: 'text-ember-caption',
+                }[shade],
             )}
         >
             {children}
@@ -471,7 +499,7 @@ function Switch({
             disabled={disabled}
             onClick={onToggle}
             className={cn(
-                'relative h-[30px] w-[52px] shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed',
+                'relative h-[30px] w-[52px] shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                 on ? 'bg-ember-success' : 'bg-[#CDBFAB]',
             )}
         >
