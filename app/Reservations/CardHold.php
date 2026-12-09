@@ -45,6 +45,8 @@ class CardHold
 
         $user->createOrGetStripeCustomer();
         $intent = $user->createSetupIntent([
+            // A card, so a no-show fee can be charged to it later.
+            'payment_method_types' => Payments::METHODS,
             'usage' => 'off_session',
             'metadata' => ['reservation' => $reservation->reference],
         ]);

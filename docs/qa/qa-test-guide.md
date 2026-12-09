@@ -128,6 +128,8 @@ Write down the exact settings you used in your test report: many expected result
 | ORD-18 | High | Cancel a scheduled card order more than 2 hours ahead (Account). | Cancelled; full refund recorded and refund email sent; spent points returned. Inside 2 hours it can't be cancelled online. |
 | ORD-19 | High | Blocked customer (block in Admin → Customers) tries to order. | Order refused with a clear message. |
 | ORD-20 | Medium | Two browsers place orders for the last place in a window at the same moment. | Only one gets it; the other is told the time is full. |
+| ORD-21 | High | Place a card order and look at the pay page, even with other methods (e.g. Amazon Pay, Klarna) switched on in the Stripe test dashboard. | Only cards are offered: saved cards (one already selected) and a new card, plus Apple Pay or Google Pay where the device supports them. No Amazon Pay, Klarna or Link. Nothing is charged until "Pay £x" is pressed. |
+| ORD-22 | Medium | Book a table for 6 and reach the card step. | Only a card can be saved. |
 
 ## Test cases: staff screens and riders
 

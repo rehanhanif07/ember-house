@@ -110,7 +110,9 @@ class OrderController extends Controller
         $payment = $order->stripe_payment_intent ? $user->findPayment($order->stripe_payment_intent) : null;
 
         if (! $payment) {
-            $payment = $user->pay((int) round((float) $order->total * 100), [
+            // Cards only (Apple Pay and Google Pay count as cards): paid at once, so the kitchen can start,
+            // whatever else is switched on in the Stripe dashboard.
+            $payment = $user->payWith((int) round((float) $order->total * 100), Payments::METHODS, [
                 'description' => "Ember House order {$order->number}",
                 'metadata' => ['order' => $order->number],
             ]);

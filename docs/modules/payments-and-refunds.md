@@ -4,7 +4,7 @@
 
 | Method | How | When it's offered |
 |---|---|---|
-| **Card** | Stripe Payment Element on the order's pay page (`/orders/{number}/pay`). Saved cards can be reused. | When Stripe keys are set |
+| **Card** | Stripe Payment Element on the order's pay page (`/orders/{number}/pay`). Saved cards can be reused (one is pre-selected; nothing is charged until the customer presses Pay). **Cards only**, including Apple Pay and Google Pay: other methods switched on in the Stripe dashboard are never offered (`App\Support\Payments::METHODS`). Booking card holds are cards only too. | When Stripe keys are set |
 | **Cash** | Paid at the counter or to the rider. Riders carry change up to £50 (shown to customers). | Always |
 
 ## Card payment
