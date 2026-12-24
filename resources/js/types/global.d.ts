@@ -14,6 +14,10 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             region: import('@/lib/region').Region;
             site: { address: string; cityLine: string; phone: string };
+            /** Show the chat assistant. */
+            chatbot: boolean;
+            /** Free-text chat questions go to the AI. */
+            chatbotAi: boolean;
             /** The currency sign, like "$" or "Rs". */
             currency: string;
             [key: string]: unknown;

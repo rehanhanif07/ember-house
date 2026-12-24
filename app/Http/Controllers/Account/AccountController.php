@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Account;
 
 use App\Checkout\CartPricer;
-use App\Checkout\OrderTiming;
+use App\Checkout\Reorder;
 use App\Enums\OrderStatus;
 use App\Enums\ReservationStatus;
 use App\Geo\MapSettings;
@@ -152,46 +152,14 @@ class AccountController extends Controller
     }
 
     /**
-     * Cart lines to order this again at today's prices, or null when something
-     * in it can't be ordered right now (sold out, off the menu, options changed).
+     * Cart lines to order this again: see App\Checkout\Reorder.
      *
      * @param  Collection<int, \App\Models\Dish>  $dishes  from CartPricer::dishes()
      * @return array<int, array<string, mixed>>|null
      */
     private function reorderLines(Order $order, CartPricer $pricer, Collection $dishes): ?array
     {
-        $lines = $order->items
-            ->filter(fn (OrderItem $i) => $i->dish_id !== null)
-            ->map(fn (OrderItem $i) => [
-                'dishId' => $i->dish_id,
-                'choiceIds' => collect($i->choices)->pluck('id')->filter()->map(fn ($id) => (int) $id)->values()->all(),
-                'qty' => $i->quantity,
-                'note' => $i->note,
-            ])->values()->all();
-
-        if (count($lines) !== $order->items->count() || $lines === []) {
-            return null;
-        }
-
-        $priced = $pricer->price($lines, OrderTiming::asap()->menuMoment, $dishes);
-
-        if ($priced['errors'] !== []) {
-            return null;
-        }
-
-        return collect($priced['items'])->map(fn (array $item) => [
-            'dishId' => $item['dishId'],
-            'slug' => $item['slug'],
-            'name' => $item['name'],
-            'image' => $item['image'],
-            'unit' => $item['unitPrice'],
-            'qty' => $item['quantity'],
-            'choiceIds' => collect($item['choices'])->pluck('id')->filter()->values()->all(),
-            'note' => $item['note'] ?? '',
-            'detail' => collect($item['choices'])->pluck('name')
-                ->when($item['note'], fn ($c) => $c->push('Note: '.$item['note']))
-                ->join(' · '),
-        ])->all();
+        return app(Reorder::class)->lines($order, $dishes);
     }
 
     /** @return array<string, mixed> */

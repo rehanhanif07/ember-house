@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Chat\Ai\ChatAssistant;
 use App\Support\Region;
 use App\Operations\Operations;
 use App\Support\Money;
@@ -47,6 +48,10 @@ class HandleInertiaRequests extends Middleware
             // "Postcode" or "ZIP code" and examples to match (RESTAURANT_COUNTRY).
             'region' => fn () => Region::labels(),
             // The footer: Admin → Restaurant details.
+            // Show the chat assistant (config ember.chatbot).
+            'chatbot' => fn () => (bool) config('ember.chatbot'),
+            // Free-text questions go to the AI (CHATBOT_AI); otherwise keywords only.
+            'chatbotAi' => fn () => (bool) config('ember.chatbot') && ChatAssistant::enabled(),
             'site' => fn () => ['address' => config('ember.address'), 'cityLine' => config('ember.city_line'), 'phone' => config('ember.phone')],
             // For the site footer.
             'openingHours' => fn () => app(Operations::class)->week(),

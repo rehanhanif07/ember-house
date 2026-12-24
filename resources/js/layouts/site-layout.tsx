@@ -1,9 +1,13 @@
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { ChatWidget } from '@/components/chat/chat-widget';
 import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
 
 /** Customer-facing pages: dark header, cream page, footer. */
 export default function SiteLayout({ children }: { children: ReactNode }) {
+    const { chatbot } = usePage().props;
+
     return (
         <div className="min-h-screen bg-ember-cream font-sans text-ember-charcoal">
             <a
@@ -15,6 +19,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             <SiteHeader />
             {children}
             <SiteFooter />
+            {chatbot && <ChatWidget />}
         </div>
     );
 }

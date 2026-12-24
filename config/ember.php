@@ -36,6 +36,31 @@ return [
     // listed; accounts, checkout, staff and admin never are.
     'search_engines' => env('ALLOW_SEARCH_ENGINES', false),
 
+    // The chat assistant on customer pages. CHATBOT_ENABLED=false hides it.
+    'chatbot' => env('CHATBOT_ENABLED', true),
+
+    // The chat's AI (phase 2). "off": buttons and keywords only, no cost. "claude": needs
+    // ANTHROPIC_API_KEY. "groq" / "openrouter": hosted models with free tiers, need their key.
+    // "ollama": a free model you run yourself (ollama.com).
+    'chat_ai' => [
+        'provider' => env('CHATBOT_AI', 'off'),
+        'claude_model' => env('CHATBOT_CLAUDE_MODEL', 'claude-opus-5-5'),
+        'ollama_url' => env('OLLAMA_URL', 'http://127.0.0.1:11434'),
+        'ollama_model' => env('CHATBOT_OLLAMA_MODEL', 'qwen2.5:3b'),
+        // Groq's free tier allows about 10 requests a minute and 100 a day for this model; one
+        // question can take 2–4 requests when it looks things up.
+        'groq_model' => env('CHATBOT_GROQ_MODEL', 'openai/gpt-oss-20b'),
+        // Pick one that supports tool use; free ones end in ":free".
+        'openrouter_model' => env('CHATBOT_OPENROUTER_MODEL'),
+        // Questions each visitor can ask the AI per hour.
+        'messages_per_hour' => (int) env('CHATBOT_MESSAGES_PER_HOUR', 20),
+        // Most to spend on Claude per day, in US dollars. After that, buttons only until tomorrow.
+        'daily_budget' => (float) env('CHATBOT_DAILY_BUDGET', 2),
+        // US dollars per million tokens, for the daily budget. These are Claude Opus 5.5's; update
+        // them if you change the model. Ollama costs nothing here.
+        'prices' => ['input' => 4.0, 'output' => 20.0, 'cache_read' => 0.20, 'cache_write' => 5.0],
+    ],
+
     /*
     | Starting values for Admin → Hours & delivery. Once that page has been saved,
     | the database is used and changes here do nothing. Read them through

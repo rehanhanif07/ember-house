@@ -5,6 +5,7 @@ use App\Http\Controllers\Account\AddressController;
 use App\Http\Controllers\Account\CancelOrderController;
 use App\Http\Controllers\Account\PaymentMethodController;
 use App\Http\Controllers\Account\ProfileController as AccountProfileController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FavouriteController;
@@ -27,6 +28,19 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 
 Route::get('menu', MenuController::class)->name('menu');
+
+// The chat assistant on customer pages. Read-only answers; orders go through the basket and checkout.
+Route::prefix('chat')->name('chat.')->middleware('throttle:120,1,chat')->group(function () {
+    Route::get('start', [ChatController::class, 'start'])->name('start');
+    Route::get('hours', [ChatController::class, 'hours'])->name('hours');
+    Route::get('menu', [ChatController::class, 'menu'])->name('menu');
+    Route::get('booking', [ChatController::class, 'booking'])->name('booking');
+    // Looks the postcode up on the map, so fewer tries.
+    Route::post('delivery', [ChatController::class, 'delivery'])->middleware('throttle:10,1,chat-delivery')->name('delivery');
+    Route::get('orders', [ChatController::class, 'orders'])->middleware('auth')->name('orders');
+    // The AI (when CHATBOT_AI is on). Each message costs, so fewer per minute.
+    Route::post('ask', [ChatController::class, 'ask'])->middleware('throttle:10,1,chat-ask')->name('ask');
+});
 
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
 // The last part of each throttle gives it its own count. Without it, Laravel adds up every

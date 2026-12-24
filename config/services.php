@@ -8,6 +8,19 @@ return [
     ],
 
     // Address search and suggestions while typing. Without a key, Nominatim is used (no suggestions).
+    // The chat assistant's AI, when CHATBOT_AI=claude.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+    ],
+
+    'groq' => [
+        'key' => env('GROQ_API_KEY'),
+    ],
+
+    'openrouter' => [
+        'key' => env('OPENROUTER_API_KEY'),
+    ],
+
     'geoapify' => [
         'key' => env('GEOAPIFY_KEY'),
     ],
